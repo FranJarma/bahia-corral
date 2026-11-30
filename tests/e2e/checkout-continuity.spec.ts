@@ -68,7 +68,7 @@ for (const width of [1280, 390]) {
       await page.getByRole('button', { name: 'Ver', exact: true }).click();
       await expect(page).toHaveURL(/\/admin\/reservas$/);
       const detail = page.getByRole('dialog', {
-        name: 'Reserva ' + reservation.reference,
+        name: `Reserva ${unit.name} - Persona Continuidad`,
         exact: true,
       });
       await expect(detail.getByText('Por Confirmar', { exact: true })).toBeVisible();

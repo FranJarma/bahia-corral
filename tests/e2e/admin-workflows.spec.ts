@@ -220,6 +220,7 @@ for (const width of [1280, 390]) {
       const rows = (await (await page.request.get('/api/admin/reservations')).json()).reservations;
       const reservation = rows.find((r: { unit_name: string }) => r.unit_name === unit.name);
       expect(reservation).toBeTruthy();
+      const reservationTitle = `Reserva ${unit.name} - Reserva Modal ${width}`;
       const reservationRow = page
         .getByRole('row')
         .filter({ has: page.getByRole('button', { name: reservation.reference, exact: true }) });
@@ -238,14 +239,14 @@ for (const width of [1280, 390]) {
       await actions.getByRole('button', { name: 'Ver', exact: true }).click();
       await expect(page).toHaveURL(/\/admin\/reservas$/);
       const detail = page.getByRole('dialog', {
-        name: 'Reserva ' + reservation.reference,
+        name: reservationTitle,
         exact: true,
       });
       await expect(detail).toBeVisible();
       await expect(detail.getByText('CONFIRMED', { exact: true })).toHaveCount(0);
       await expect(detail.getByText('Confirmada', { exact: true })).toBeVisible();
       await expect(
-        page.getByRole('heading', { name: 'Reserva ' + reservation.reference, exact: true }),
+        page.getByRole('heading', { name: reservationTitle, exact: true }),
       ).toBeVisible();
       await detail.getByRole('button', { name: 'Cerrar', exact: true }).click();
       await expect(actions.getByRole('button', { name: 'Ver', exact: true })).toBeFocused();

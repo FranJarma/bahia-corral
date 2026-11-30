@@ -28,7 +28,10 @@ for (const width of [1280, 390]) {
         await page.getByRole('button', { name: 'Ver', exact: true }).click();
       }
       await openDetail();
-      const detail = page.getByRole('dialog', { name: 'Reserva ' + reference, exact: true });
+      const detail = page.getByRole('dialog', {
+        name: `Reserva Cabaña 1 - Persona Devolución ${width}`,
+        exact: true,
+      });
       const form = detail.getByRole('form', { name: 'Solicitar devolución', exact: true });
       await expect(form).toBeVisible();
       await form

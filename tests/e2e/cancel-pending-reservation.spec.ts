@@ -55,7 +55,7 @@ for (const width of [1280, 390]) {
         .fill(reservation.reference);
       await page.getByRole('button', { name: 'Ver', exact: true }).click();
       const detail = page.getByRole('dialog', {
-        name: 'Reserva ' + reservation.reference,
+        name: `Reserva ${unit.name} - Persona Anulación`,
         exact: true,
       });
       await expect(detail.getByText('Por Confirmar', { exact: true })).toBeVisible();
