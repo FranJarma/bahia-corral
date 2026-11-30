@@ -1,10 +1,10 @@
 'use client';
-
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ManualPaymentForm } from '@/modules/admin/ui/manual-payment-form';
 import type { ReservationSummary } from '@/modules/reservations/application/list-reservations';
+import { reservationDisplayTitle } from '@/modules/reservations/domain/display-title';
 import { EditReservationForm } from '@/modules/reservations/ui/edit-reservation-form';
 import { ReservationActions } from '@/modules/reservations/ui/reservation-actions';
 import { ReservationDetails } from '@/modules/reservations/ui/reservation-details';
@@ -257,7 +257,7 @@ export function ReservationsTable({
         }}
         title={
           active?.mode === 'view'
-            ? 'Reserva ' + active.reservation.reference
+            ? reservationDisplayTitle(active.reservation.unit_name, active.reservation.guest_name)
             : active?.mode === 'edit'
               ? 'Editar reserva'
               : 'Registrar Pago'

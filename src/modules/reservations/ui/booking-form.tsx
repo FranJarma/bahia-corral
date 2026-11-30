@@ -464,9 +464,10 @@ export function BookingForm({
                 </output>
               </p>
               <div className="public-field-group">
-                <label className="public-form-label">
-                  Adultos *
+                <ValidatedLabel className="public-form-label">
+                  Adultos
                   <select
+                    required
                     value={adults}
                     onChange={(event) => {
                       const v = Number(event.target.value);
@@ -481,10 +482,11 @@ export function BookingForm({
                       </option>
                     ))}
                   </select>
-                </label>
-                <label className="public-form-label">
-                  Menores *
+                </ValidatedLabel>
+                <ValidatedLabel className="public-form-label">
+                  Menores
                   <select
+                    required
                     value={children.length}
                     onChange={(event) =>
                       setChildren(Array.from({ length: Number(event.target.value) }, () => 0))
@@ -496,7 +498,7 @@ export function BookingForm({
                       </option>
                     ))}
                   </select>
-                </label>
+                </ValidatedLabel>
               </div>
               {children.map((age, i) => (
                 <label key={i} className="public-form-label">

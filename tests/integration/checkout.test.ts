@@ -634,3 +634,42 @@ describe('inicio de pago frente a errores del proveedor', () => {
     }
   });
 });
+
+it('envía a Mercado Pago el alojamiento y el nombre del contacto actual en lugar del código de reserva', async () => {
+  vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN', 'test-provider-token');
+  const email = 'reservation-title@example.com';
+  await db`INSERT INTO guests(tenant_id,first_name,last_name,email,phone)
+    VALUES(${tenantId},'Contacto','Anterior',${email},'3870000000')`;
+  const hold = await checkoutAt('2027-10-01');
+  const reservation = await attachGuestToHold(checkoutContext(), {
+    holdId: hold.holdId,
+    checkoutToken: hold.checkoutToken,
+    origin: 'WEB',
+    contact: { firstName: 'Persona', lastName: 'Reservante', email, phone: '3870000000' },
+  });
+  const payloads: Array<{ description: string; items: Array<{ title: string }> }> = [];
+  vi.stubGlobal('fetch', async (_url: RequestInfo | URL, init?: RequestInit) => {
+    payloads.push(JSON.parse(String(init?.body)));
+    return Response.json(
+      {
+        id: 'ORDTESTTITLE',
+        checkout_url: 'https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=ORDTESTTITLE',
+        status: 'created',
+      },
+      { status: 201 },
+    );
+  });
+  try {
+    await createPaymentRequest(checkoutContext(), {
+      reservationId: reservation.reservationId,
+      checkoutToken: hold.checkoutToken,
+      purpose: 'DEPOSIT',
+    });
+    expect(payloads[0].description).toBe('Reserva Cabaña de prueba - Persona Reservante');
+    expect(payloads[0].items[0].title).toBe('Reserva Cabaña de prueba - Persona Reservante');
+    expect(payloads[0].description).not.toContain(reservation.reference);
+    expect(payloads[0].description).not.toContain('Contacto Anterior');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

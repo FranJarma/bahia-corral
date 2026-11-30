@@ -12,6 +12,7 @@ import {
   createMercadoPagoGateway,
   isDefiniteCheckoutRejection,
 } from '@/modules/payments/integrations/mercadopago';
+import { reservationDisplayTitle } from '@/modules/reservations/domain/display-title';
 
 export async function createPaymentRequest(
   ctx: TenantContext,
@@ -26,19 +27,27 @@ export async function createPaymentRequest(
       deposit_cents: string;
       amount_cents: string;
       email: string | null;
+      guest_name: string;
+      unit_name: string;
     }>(
       await tx.execute(sql`
-      SELECT r.reference,r.quote_id,r.status,q.deposit_cents::text,q.amount_cents::text,g.email
+      SELECT r.reference,r.quote_id,r.status,q.deposit_cents::text,q.amount_cents::text,g.email,concat_ws(' ',g.first_name,g.last_name) AS guest_name,u.name AS unit_name
       FROM reservations r JOIN stay_quotes q ON q.tenant_id=r.tenant_id AND q.id=r.quote_id
       JOIN guests g ON g.tenant_id=r.tenant_id AND g.id=r.guest_id
+      JOIN accommodation_units u ON u.tenant_id=r.tenant_id AND u.id=r.unit_id
       WHERE r.tenant_id=${ctx.tenantId} AND r.id=${input.reservationId} FOR UPDATE OF r`),
     );
     if (!reservation || !reservation.email)
       throw new Error('La reserva necesita un correo válido para pagar online');
     const hashed = createHash('sha256').update(input.checkoutToken).digest('hex');
-    const [hold] = resultRows<{ id: string; status: string; expires_at: Date }>(
+    const [hold] = resultRows<{
+      id: string;
+      status: string;
+      expires_at: Date;
+      contact_snapshot: { firstName: string; lastName: string } | null;
+    }>(
       await tx.execute(sql`
-      SELECT id,status,expires_at FROM reservation_holds
+      SELECT id,status,expires_at,contact_snapshot FROM reservation_holds
       WHERE tenant_id=${ctx.tenantId} AND reservation_id=${input.reservationId}
       AND checkout_token_hash=${hashed} FOR UPDATE`),
     );
@@ -102,6 +111,12 @@ export async function createPaymentRequest(
       holdId: hold.id,
       reference: reservation.reference,
       email: reservation.email,
+      description: reservationDisplayTitle(
+        reservation.unit_name,
+        hold.contact_snapshot
+          ? `${hold.contact_snapshot.firstName} ${hold.contact_snapshot.lastName}`
+          : reservation.guest_name,
+      ),
       amount,
       quoteId: reservation.quote_id,
     };
@@ -116,7 +131,7 @@ export async function createPaymentRequest(
       reservationReference: record.reference,
       email: record.email,
       amountCents: record.amount,
-      description: `Reserva ${record.reference} — Bahía Corral`,
+      description: record.description,
     });
   } catch (error) {
     const rejected = isDefiniteCheckoutRejection(error);
