@@ -9,6 +9,7 @@ import {
   type TenantContext,
 } from '@/infrastructure/db/tenant-transaction';
 import { holdExpiresAt } from '@/modules/availability/domain/holds';
+import { expireCheckoutPayments } from '@/modules/payments/application/expire-checkout-payments';
 import { getQuoteInput } from '@/modules/pricing/application/get-quote';
 import { quoteStay, quoteToRecord } from '@/modules/pricing/domain/pricing-engine';
 
@@ -23,20 +24,22 @@ export type CheckoutHold = {
   holdId: string;
   quoteId: string;
   expiresAt: string;
+  serverTime: string;
   totalCents: string;
   depositCents: string;
   checkoutToken: string;
 };
 
-/** Libera únicamente holds sin pago iniciado. Nunca toca VERIFYING ni UNCERTAIN. */
+/** Verifica los intentos externos vencidos y libera únicamente ocupación sin cobros. */
 export async function releaseExpiredHolds(ctx: TenantContext, unitId?: string): Promise<number> {
+  const reconciled = await expireCheckoutPayments(ctx, unitId);
   return runTenantTx(ctx, async (tx) => {
     const candidates = resultRows<{ id: string; reservation_id: string | null }>(
       await tx.execute(sql`SELECT id,reservation_id FROM reservation_holds
         WHERE tenant_id=${ctx.tenantId} AND status='ACTIVE' AND payment_started_at IS NULL
           AND expires_at<=now() ${unitId ? sql`AND unit_id=${unitId}` : sql``}`),
     );
-    let released = 0;
+    let released = reconciled;
     for (const candidate of candidates) {
       if (candidate.reservation_id) {
         // Mismo orden de bloqueo que las operaciones de pago y confirmación.
@@ -53,6 +56,8 @@ export async function releaseExpiredHolds(ctx: TenantContext, unitId?: string): 
         SELECT id FROM reservation_holds WHERE tenant_id=${ctx.tenantId} AND id=${candidate.id}
           AND reservation_id IS NOT DISTINCT FROM ${candidate.reservation_id}::uuid
           AND status='ACTIVE' AND payment_started_at IS NULL AND expires_at<=now()
+          AND NOT EXISTS(SELECT 1 FROM payment_requests p WHERE p.tenant_id=${ctx.tenantId}
+            AND p.reservation_id=${candidate.reservation_id} AND p.status NOT IN ('REJECTED','EXPIRED'))
           AND NOT EXISTS(SELECT 1 FROM payments p WHERE p.tenant_id=${ctx.tenantId}
             AND p.reservation_id=${candidate.reservation_id})
         FOR UPDATE SKIP LOCKED`),
@@ -111,6 +116,7 @@ export async function startCheckout(
       holdId,
       quoteId,
       expiresAt: expiresAt.toISOString(),
+      serverTime: new Date().toISOString(),
       totalCents: serialized.totalCents,
       depositCents: serialized.depositCents,
       checkoutToken,

@@ -54,7 +54,7 @@ export async function createPaymentRequest(
     if (!hold || !['ACTIVE', 'VERIFYING', 'UNCERTAIN'].includes(hold.status)) {
       throw new Error('El checkout ya no está disponible');
     }
-    if (hold.status === 'ACTIVE' && new Date(hold.expires_at).getTime() < Date.now()) {
+    if (new Date(hold.expires_at).getTime() <= Date.now()) {
       throw new Error('El checkout venció antes de iniciar el pago');
     }
     // Bloqueo de conciliación: la consulta a Mercado Pago puede finalizar después del décimo minuto.
@@ -119,6 +119,7 @@ export async function createPaymentRequest(
       ),
       amount,
       quoteId: reservation.quote_id,
+      expiresAt: new Date(hold.expires_at).toISOString(),
     };
   });
   if (record.kind === 'EXISTING')
@@ -132,6 +133,7 @@ export async function createPaymentRequest(
       email: record.email,
       amountCents: record.amount,
       description: record.description,
+      expiresAt: record.expiresAt,
     });
   } catch (error) {
     const rejected = isDefiniteCheckoutRejection(error);

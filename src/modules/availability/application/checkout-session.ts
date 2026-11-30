@@ -11,6 +11,7 @@ import {
 } from '@/infrastructure/db/tenant-transaction';
 import { releaseExpiredHolds } from '@/modules/availability/application/holds';
 import type { CheckoutSession } from '@/modules/availability/domain/checkout-session';
+import { reconcileCheckoutPayment } from '@/modules/payments/application/reconcile-order';
 
 /** Sólo recupera datos con el secreto del checkout. Un correo no es una credencial. */
 export async function getCheckoutSession(
@@ -19,6 +20,7 @@ export async function getCheckoutSession(
 ): Promise<CheckoutSession | null> {
   if (!token || token.length < 32 || token.length > 128) return null;
   await releaseExpiredHolds(ctx);
+  await reconcileCheckoutPayment(ctx, token);
   return runTenantTx(ctx, async (tx) => {
     const [row] = resultRows<{
       id: string;
@@ -59,6 +61,7 @@ export async function getCheckoutSession(
       quoteId: row.quote_id,
       checkoutToken: token,
       expiresAt: new Date(row.expires_at).toISOString(),
+      serverTime: new Date().toISOString(),
       totalCents: row.amount_cents,
       depositCents: row.deposit_cents,
       status: row.status,
@@ -73,4 +76,18 @@ export async function getCheckoutSession(
       contact: row.contact_snapshot ?? null,
     };
   });
+}
+
+export async function getCheckoutOutcome(ctx: TenantContext, token: string | undefined) {
+  if (!token || token.length < 32 || token.length > 128) return null;
+  return runTenantTx(
+    ctx,
+    async (tx) =>
+      resultRows<{ status: string; reference: string; expired: boolean }>(
+        await tx.execute(sql`SELECT r.status,r.reference,(h.expires_at<=now()) AS expired FROM reservation_holds h
+      JOIN reservations r ON r.tenant_id=h.tenant_id AND r.id=h.reservation_id
+      WHERE h.tenant_id=${ctx.tenantId} AND h.checkout_token_hash=${createHash('sha256').update(token).digest('hex')}
+        AND r.status<>'PENDING_CONFIRMATION' LIMIT 1`),
+      )[0] ?? null,
+  );
 }
