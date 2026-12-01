@@ -8,11 +8,12 @@ export type CreateOrderInput = {
   email: string;
   amountCents: bigint;
   description: string;
+  expiresAt?: string;
 };
 export type MercadoPagoOrder = { id: string; checkoutUrl: string; status: string };
 export type VerifiedOrder = {
   id: string;
-  status: 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'UNKNOWN' | 'REFUNDED';
+  status: 'CREATED' | 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'UNKNOWN' | 'REFUNDED';
   refunds?: VerifiedRefund[];
   amountCents: bigint;
   paymentId: string | null;
@@ -59,6 +60,7 @@ export function isDefiniteCheckoutRejection(error: unknown): error is MercadoPag
 export type PaymentGateway = RefundGateway & {
   createCheckout(input: CreateOrderInput): Promise<MercadoPagoOrder>;
   getOrder(id: string): Promise<VerifiedOrder>;
+  cancelOrder(id: string, idempotencyKey: string): Promise<VerifiedOrder>;
 };
 
 function providerToken() {
@@ -132,6 +134,46 @@ function parseRefunds(raw: Record<string, unknown>): VerifiedRefund[] {
   });
 }
 
+function verifiedOrder(raw: Record<string, unknown>): VerifiedOrder {
+  const transactions = raw.transactions == null ? {} : record(raw.transactions);
+  if (transactions.payments != null && !Array.isArray(transactions.payments))
+    throw new Error('Los pagos de Mercado Pago no pudieron verificarse.');
+  const payments = ((transactions.payments ?? []) as unknown[]).map(record);
+  const approved = payments.find((p) => ['approved', 'processed'].includes(String(p.status)));
+  const inProgress = payments.some((p) =>
+    ['processing', 'pending', 'in_process', 'action_required', 'authorized'].includes(
+      String(p.status),
+    ),
+  );
+  const amountCents = moneyToCents(String(raw.total_paid_amount ?? '0'));
+  const terminal = ['failed', 'rejected', 'canceled', 'cancelled', 'expired'];
+  const status: VerifiedOrder['status'] =
+    raw.status === 'refunded'
+      ? 'REFUNDED'
+      : approved || raw.status === 'processed'
+        ? 'APPROVED'
+        : inProgress || raw.status === 'processing'
+          ? 'PROCESSING'
+          : terminal.includes(String(raw.status)) && amountCents === 0n
+            ? 'REJECTED'
+            : raw.status === 'created' &&
+                payments.every((p) => terminal.includes(String(p.status))) &&
+                amountCents === 0n
+              ? 'CREATED'
+              : ['pending', 'action_required'].includes(String(raw.status))
+                ? 'PROCESSING'
+                : 'UNKNOWN';
+  const method = approved?.payment_method == null ? {} : record(approved.payment_method);
+  return {
+    id: externalId(raw.id),
+    status,
+    amountCents,
+    refunds: parseRefunds(raw),
+    paymentId: approved?.id == null ? null : String(approved.id),
+    paymentMethod: typeof method.id === 'string' ? method.id : 'MERCADO_PAGO',
+  };
+}
+
 export function createMercadoPagoGateway(): PaymentGateway {
   providerToken(); // Validación local antes de alterar el estado del checkout.
   return {
@@ -184,6 +226,11 @@ export function createMercadoPagoGateway(): PaymentGateway {
     async createCheckout(input) {
       const base = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
       const amount = centsToMoney(input.amountCents);
+      const remainingSeconds = input.expiresAt
+        ? Math.floor((new Date(input.expiresAt).getTime() - Date.now()) / 1000)
+        : 600;
+      if (!Number.isFinite(remainingSeconds) || remainingSeconds <= 0)
+        throw new MercadoPagoApiError(400, 'checkout_expired');
       const body = {
         type: 'online',
         processing_mode: 'manual',
@@ -193,7 +240,7 @@ export function createMercadoPagoGateway(): PaymentGateway {
         description: input.description,
         payer: { email: input.email },
         items: [{ title: input.description, unit_price: amount, quantity: 1 }],
-        expiration_time: 'PT15M',
+        expiration_time: `PT${remainingSeconds}S`,
         config: {
           online: {
             success_url: `${base}/reservas/resultado?estado=success`,
@@ -213,41 +260,22 @@ export function createMercadoPagoGateway(): PaymentGateway {
         throw new Error('La respuesta de Mercado Pago no contiene una URL de pago');
       return { id: data.id, checkoutUrl: data.checkout_url, status: String(data.status) };
     },
+    async cancelOrder(id, idempotencyKey) {
+      externalId(id);
+      if (!idempotencyKey.trim()) throw new Error('La cancelación necesita idempotencia.');
+      const raw = await providerFetch(`/v1/orders/${id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': idempotencyKey },
+        body: '{}',
+      });
+      if (externalId(raw.id) !== id) throw new Error('La order cancelada no coincide.');
+      return verifiedOrder(raw);
+    },
     async getOrder(id) {
-      if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Identificador externo inválido');
+      externalId(id);
       const raw = await providerFetch(`/v1/orders/${id}`);
-      const transactions = raw.transactions as
-        | {
-            payments?: Array<{
-              id?: string | number;
-              status?: string;
-              status_detail?: string;
-              payment_method?: { id?: string };
-            }>;
-          }
-        | undefined;
-      const approved = transactions?.payments?.find(
-        (p) => p.status === 'approved' || p.status === 'processed',
-      );
-      const rejected = transactions?.payments?.find((p) => p.status === 'rejected');
-      const status =
-        raw.status === 'refunded'
-          ? 'REFUNDED'
-          : approved || raw.status === 'processed'
-            ? 'APPROVED'
-            : rejected || raw.status === 'cancelled'
-              ? 'REJECTED'
-              : ['created', 'pending', 'processing', 'action_required'].includes(String(raw.status))
-                ? 'PROCESSING'
-                : 'UNKNOWN';
-      return {
-        id: String(raw.id),
-        status,
-        refunds: parseRefunds(raw),
-        amountCents: moneyToCents(String(raw.total_paid_amount ?? '0')),
-        paymentId: approved?.id == null ? null : String(approved.id),
-        paymentMethod: approved?.payment_method?.id ?? 'MERCADO_PAGO',
-      };
+      if (externalId(raw.id) !== id) throw new Error('La order consultada no coincide.');
+      return verifiedOrder(raw);
     },
   };
 }

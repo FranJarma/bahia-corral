@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, CalendarDays, Check, ChevronDown, Home, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronDown, Clock3, Home, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -15,6 +15,7 @@ type Hold = {
   holdId: string;
   quoteId: string;
   expiresAt: string;
+  serverTime?: string;
   totalCents: string;
   depositCents: string;
   checkoutToken: string;
@@ -22,6 +23,8 @@ type Hold = {
 };
 type StartResponse = Hold | (CheckoutSession & { resumed: true });
 type ApiError = { error?: string };
+type CheckoutOutcome = { status: string; reference: string; expired?: boolean } | null;
+type SessionResponse = { checkout: CheckoutSession | null; outcome?: CheckoutOutcome };
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
@@ -94,6 +97,7 @@ export function BookingForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [clock, setClock] = useState(0);
+  const [clockOffset, setClockOffset] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [notice, setNotice] = useState('');
@@ -111,14 +115,15 @@ export function BookingForm({
     (!hold.status || hold.status === 'ACTIVE'),
   );
   const seconds = hold
-    ? Math.max(0, Math.floor((new Date(hold.expiresAt).valueOf() - clock) / 1000))
+    ? Math.max(0, Math.ceil((new Date(hold.expiresAt).valueOf() - clock) / 1000))
     : 0;
+  const activeHoldId = hold?.holdId;
   const paymentInProgress = hold?.status === 'VERIFYING' || hold?.status === 'UNCERTAIN';
   const blocked = busy || restoring || expired || (step === 'PAYMENT' && paymentInProgress);
   const total = hold ? formatCents(hold.totalCents) : null;
   const deposit = hold ? formatCents(hold.depositCents) : null;
 
-  const restoreCheckout = useCallback((current: CheckoutSession) => {
+  const restoreCheckout = useCallback((current: CheckoutSession, showNotice = true) => {
     setSlug(current.slug);
     setUnitId(current.unitId);
     setCheckin(current.checkin);
@@ -132,7 +137,9 @@ export function BookingForm({
           ? current.status
           : 'ACTIVE',
     });
-    setClock(Date.now());
+    const serverNow = current.serverTime ? Date.parse(current.serverTime) : Date.now();
+    setClockOffset(serverNow - Date.now());
+    setClock(serverNow);
     setReservationId(current.reservationId ?? '');
     setReservationReference(current.reference ?? '');
     if (current.contact) {
@@ -142,17 +149,34 @@ export function BookingForm({
       setPhone(current.contact.phone);
     }
     setStep(current.reservationId ? 'PAYMENT' : 'CONTACT');
-    setNotice('Retomamos tu reserva en curso. El plazo original se mantiene.');
+    if (showNotice) setNotice('Retomamos tu reserva en curso. El plazo original se mantiene.');
+  }, []);
+  const closeCheckout = useCallback((outcome?: CheckoutOutcome) => {
+    setHold(null);
+    setReservationId('');
+    setReservationReference('');
+    setStep('DATES');
+    setNotice(
+      outcome && ['CONFIRMED', 'IN_STAY', 'COMPLETED'].includes(outcome.status)
+        ? 'Tu reserva está confirmada. Podés consultarla en Mis reservas.'
+        : outcome?.status === 'CANCELLED'
+          ? 'La reserva fue anulada. Podés consultar nuevamente la disponibilidad.'
+          : outcome?.expired === false
+            ? 'El pago no se completó. El alojamiento se liberó y podés consultar nuevamente la disponibilidad.'
+            : 'El plazo de 10 minutos venció y la reserva no se completó. Consultá nuevamente la disponibilidad para empezar.',
+    );
   }, []);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/public/checkout/session', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error('No pudimos recuperar tu reserva. Intentá nuevamente.');
-        return response.json() as Promise<{ checkout: CheckoutSession | null }>;
+        return response.json() as Promise<SessionResponse>;
       })
       .then((data) => {
-        if (!controller.signal.aborted && data.checkout) restoreCheckout(data.checkout);
+        if (controller.signal.aborted) return;
+        if (data.checkout) restoreCheckout(data.checkout);
+        else if (data.outcome) closeCheckout(data.outcome);
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -162,7 +186,7 @@ export function BookingForm({
         if (!controller.signal.aborted) setRestoring(false);
       });
     return () => controller.abort();
-  }, [restoreCheckout]);
+  }, [restoreCheckout, closeCheckout]);
   useEffect(() => {
     if (!expired) return;
     const controller = new AbortController();
@@ -170,7 +194,7 @@ export function BookingForm({
       .then(async (response) => {
         if (!response.ok)
           throw new Error('No pudimos actualizar el vencimiento. Volvé a intentarlo.');
-        return response.json() as Promise<{ checkout: CheckoutSession | null }>;
+        return response.json() as Promise<SessionResponse>;
       })
       .then((data) => {
         if (controller.signal.aborted) return;
@@ -178,20 +202,14 @@ export function BookingForm({
           restoreCheckout(data.checkout);
           return;
         }
-        setHold(null);
-        setReservationId('');
-        setReservationReference('');
-        setStep('DATES');
-        setNotice(
-          'El plazo de 10 minutos venció y la reserva no se completó. Consultá nuevamente la disponibilidad para empezar.',
-        );
+        closeCheckout(data.outcome);
       })
       .catch((error) => {
         if (!controller.signal.aborted)
           setError(error instanceof Error ? error.message : 'No pudimos actualizar tu reserva.');
       });
     return () => controller.abort();
-  }, [expired, restoreCheckout]);
+  }, [expired, restoreCheckout, closeCheckout]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -218,9 +236,48 @@ export function BookingForm({
   }, [slug]);
   useEffect(() => {
     if (!hold) return;
-    const id = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [hold]);
+    const update = () => setClock(Date.now() + clockOffset);
+    const id = window.setInterval(update, 1000);
+    window.addEventListener('focus', update);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', update);
+    };
+  }, [hold, clockOffset]);
+
+  useEffect(() => {
+    if (!activeHoldId || !paymentInProgress) return;
+    const controller = new AbortController();
+    let pending = false;
+    const refresh = () => {
+      if (pending || document.visibilityState === 'hidden') return;
+      pending = true;
+      fetch('/api/public/checkout/session', { cache: 'no-store', signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error('No pudimos verificar el estado del pago.');
+          return response.json() as Promise<SessionResponse>;
+        })
+        .then((data) => {
+          if (controller.signal.aborted) return;
+          if (data.checkout) restoreCheckout(data.checkout, false);
+          else closeCheckout(data.outcome);
+        })
+        .catch(() => {
+          /* La falta de respuesta conserva el bloqueo hasta verificar el pago. */
+        })
+        .finally(() => {
+          pending = false;
+        });
+    };
+    const id = window.setInterval(refresh, 5000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(id);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [activeHoldId, paymentInProgress, restoreCheckout, closeCheckout]);
+
   useEffect(() => {
     if (!summaryOpen) return;
     const prior = document.body.style.overflow;
@@ -254,7 +311,9 @@ export function BookingForm({
       if ('resumed' in next && next.resumed) restoreCheckout(next);
       else {
         setHold(next);
-        setClock(Date.now());
+        const serverNow = next.serverTime ? Date.parse(next.serverTime) : Date.now();
+        setClockOffset(serverNow - Date.now());
+        setClock(serverNow);
         setStep('CONTACT');
       }
     } catch (e) {
@@ -330,9 +389,6 @@ export function BookingForm({
         <span>/</span>
         <strong className="text-ink">Completar reserva</strong>
       </nav>
-      <p className="mt-2 text-center text-xs text-muted md:hidden">
-        1 Estadía → 2 Datos y pago → 3 Confirmación
-      </p>
       <h1 className="editorial mt-4 text-center text-[39px] leading-tight md:mt-5 md:text-left md:text-[50px]">
         {step === 'DATES'
           ? 'Completá tu reserva'
@@ -347,24 +403,49 @@ export function BookingForm({
             ? 'Completá tus datos para vincular la reserva con tu email. No necesitás crear una cuenta.'
             : 'Tu estadía está protegida temporalmente. Elegí si preferís pagar la seña o la estadía completa.'}
       </p>
-      <ol
-        className="my-9 hidden items-center gap-4 text-xs md:flex"
-        aria-label="Pasos de tu reserva"
-      >
-        {steps.map(({ id, label, Icon }, i) => (
-          <li className="flex items-center gap-2" key={String(id)}>
-            <span
-              className={`flex h-9 w-9 items-center justify-center rounded-full border ${step === id ? 'border-ink bg-ink text-white' : 'border-[#ded2c2] text-muted'}`}
-            >
-              <Icon size={16} />
-            </span>
-            <span className={step === id ? 'font-semibold' : 'text-muted'}>
-              {i + 1}. {String(label)}
-            </span>
-            {i < 2 && <span className="ml-2 h-px w-8 bg-[#dfd4c3] lg:w-14" />}
-          </li>
-        ))}
-      </ol>
+      <div className="my-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:my-9">
+        <p className="text-[11px] leading-5 text-muted md:hidden">
+          1 Estadía → 2 Datos y pago → 3 Confirmación
+        </p>
+        <ol className="hidden items-center gap-4 text-xs md:flex" aria-label="Pasos de tu reserva">
+          {steps.map(({ id, label, Icon }, i) => (
+            <li className="flex items-center gap-2" key={String(id)}>
+              <span
+                className={`flex h-9 w-9 items-center justify-center rounded-full border ${step === id ? 'border-ink bg-ink text-white' : 'border-[#ded2c2] text-muted'}`}
+              >
+                <Icon size={16} />
+              </span>
+              <span className={step === id ? 'font-semibold' : 'text-muted'}>
+                {i + 1}. {String(label)}
+              </span>
+              {i < 2 && <span className="ml-2 h-px w-8 bg-[#dfd4c3] lg:w-14" />}
+            </li>
+          ))}
+        </ol>
+        {hold && (
+          <div
+            role={paymentInProgress ? 'status' : 'timer'}
+            aria-label={
+              paymentInProgress ? 'Estado del pago' : 'Tiempo restante para completar la reserva'
+            }
+            aria-live={paymentInProgress ? 'polite' : 'off'}
+            className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full bg-[#fff0db] px-3 text-[12px] font-semibold text-[#995412]"
+          >
+            <Clock3 size={16} aria-hidden="true" />
+            {paymentInProgress ? (
+              <span>Verificando pago</span>
+            ) : (
+              <>
+                <span>Tiempo restante</span>
+                <span className="tabular-nums">
+                  {String(Math.floor(seconds / 60)).padStart(2, '0')}:
+                  {String(seconds % 60).padStart(2, '0')}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
       <div className="mt-7 grid items-start gap-6 md:mt-0 md:grid-cols-[minmax(0,1.5fr)_minmax(315px,.9fr)] md:gap-8">
         <div className="rounded-2xl border border-[#e5d8c7] bg-cream-soft p-6 md:p-8">
           <h2 className="editorial text-[27px] md:text-[31px]">
@@ -401,13 +482,6 @@ export function BookingForm({
             <p role="status" className="mt-4 text-sm leading-6">
               Estamos verificando tu pago. Tu reserva conserva la disponibilidad mientras
               comprobamos el resultado.
-            </p>
-          )}
-          {hold && !paymentInProgress && (
-            <p className="mt-4 rounded-lg bg-[#ebf1eb] p-3 text-xs text-ink" aria-live="polite">
-              {seconds > 0
-                ? `Cotización protegida por ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} minutos.`
-                : 'El tiempo de pago venció. Si ya pagaste, verificaremos el resultado.'}
             </p>
           )}
           {error && (
@@ -786,7 +860,7 @@ export function BookingForm({
                 ? 'booking-contact-form'
                 : undefined
           }
-          disabled={busy || expired || (step === 'DATES' && !unitId)}
+          disabled={blocked || (step === 'DATES' && !unitId)}
           onClick={step === 'PAYMENT' ? next : undefined}
           className="primary-button mt-3 w-full uppercase"
         >

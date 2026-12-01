@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { sql } from 'drizzle-orm';
 
 import { appendAuditEvent } from '@/infrastructure/audit/append-audit-event';
@@ -59,6 +61,18 @@ export async function applyVerifiedOrder(
     if (request.status === 'APPROVED' && provider.status !== 'APPROVED') {
       if (reservation.status === 'CANCELLED') return 'CONFLICT';
       return reservation.status === 'PENDING_CONFIRMATION' ? 'PENDING' : 'CONFIRMED';
+    }
+    if (provider.status === 'CREATED') {
+      await tx.execute(
+        sql`UPDATE payment_requests SET status='CREATED' WHERE tenant_id=${ctx.tenantId} AND id=${request.id}`,
+      );
+      if (reservation.status === 'PENDING_CONFIRMATION')
+        await tx.execute(sql`UPDATE reservation_holds SET status='ACTIVE',payment_started_at=NULL,verification_deadline=NULL
+          WHERE tenant_id=${ctx.tenantId} AND reservation_id=${request.reservation_id} AND status IN ('VERIFYING','UNCERTAIN')
+            AND NOT EXISTS(SELECT 1 FROM payments WHERE tenant_id=${ctx.tenantId} AND reservation_id=${request.reservation_id})
+            AND NOT EXISTS(SELECT 1 FROM payment_requests WHERE tenant_id=${ctx.tenantId} AND reservation_id=${request.reservation_id}
+              AND id<>${request.id} AND status IN ('CREATED','PROCESSING','UNCERTAIN'))`);
+      return reservation.status === 'CANCELLED' ? 'CONFLICT' : 'PENDING';
     }
     if (provider.status === 'PROCESSING' || provider.status === 'UNKNOWN') {
       await tx.execute(
@@ -192,4 +206,28 @@ export async function applyVerifiedOrder(
     });
     return 'CONFIRMED';
   });
+}
+
+/** Sólo consulta el pago asociado al secreto del checkout de este navegador. */
+export async function reconcileCheckoutPayment(ctx: TenantContext, token: string) {
+  if (!process.env.MERCADO_PAGO_ACCESS_TOKEN) return;
+  const request = await runTenantTx(
+    ctx,
+    async (tx) =>
+      resultRows<{ provider_order_id: string }>(
+        await tx.execute(sql`SELECT p.provider_order_id FROM reservation_holds h
+      JOIN payment_requests p ON p.tenant_id=h.tenant_id AND p.reservation_id=h.reservation_id
+      JOIN reservations r ON r.tenant_id=h.tenant_id AND r.id=h.reservation_id
+      WHERE h.tenant_id=${ctx.tenantId} AND h.checkout_token_hash=${createHash('sha256').update(token).digest('hex')}
+        AND h.status IN ('ACTIVE','VERIFYING','UNCERTAIN') AND r.status='PENDING_CONFIRMATION'
+        AND p.provider_order_id IS NOT NULL AND p.status IN ('CREATED','PROCESSING','UNCERTAIN')
+      ORDER BY p.created_at DESC LIMIT 1`),
+      )[0],
+  );
+  if (!request) return;
+  try {
+    await reconcileMercadoPagoOrder(ctx, request.provider_order_id);
+  } catch {
+    console.warn('No se pudo verificar el pago del checkout; conserva su protección.');
+  }
 }

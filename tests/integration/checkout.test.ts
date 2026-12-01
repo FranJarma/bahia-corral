@@ -673,3 +673,123 @@ it('envía a Mercado Pago el alojamiento y el nombre del contacto actual en luga
     vi.unstubAllGlobals();
   }
 });
+
+describe('Vencimiento con una orden externa iniciada', () => {
+  async function unpaidCheckout(
+    date: string,
+    terminalStatus: 'created' | 'failed' | 'processing' | 'processed',
+  ) {
+    vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN', 'test-provider-token');
+    const hold = await checkoutAt(date);
+    const reservation = await identify(hold, 'expiration-' + date + '@example.com');
+    const orderId = 'ORDEXPIRY' + date.replaceAll('-', '');
+    let canceled = false;
+    vi.stubGlobal('fetch', async (url: RequestInfo | URL, init?: RequestInit) => {
+      const endpoint = String(url);
+      if (endpoint.endsWith('/v1/orders') && init?.method === 'POST')
+        return Response.json(
+          {
+            id: orderId,
+            status: 'created',
+            checkout_url: 'https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=' + orderId,
+          },
+          { status: 201 },
+        );
+      if (endpoint.endsWith('/' + orderId + '/cancel') && init?.method === 'POST') canceled = true;
+      if (!endpoint.includes(orderId)) throw new Error('Petición de proveedor inesperada');
+      return Response.json({
+        id: orderId,
+        status: canceled ? 'canceled' : terminalStatus,
+        total_paid_amount: terminalStatus === 'processed' ? '70000.00' : '0.00',
+        transactions: {
+          payments:
+            terminalStatus === 'processed'
+              ? [{ id: 'PAY' + orderId, status: 'processed', payment_method: { id: 'master' } }]
+              : terminalStatus === 'processing'
+                ? [{ id: 'PAY' + orderId, status: 'processing' }]
+                : [],
+        },
+      });
+    });
+    await createPaymentRequest(checkoutContext(), {
+      reservationId: reservation.reservationId,
+      checkoutToken: hold.checkoutToken,
+      purpose: 'DEPOSIT',
+    });
+    await db`UPDATE reservation_holds SET expires_at=now()-interval '1 second' WHERE id=${hold.holdId}`;
+    return { hold, reservation };
+  }
+  it.each(['created', 'failed'] as const)(
+    'libera las mismas fechas tras diez minutos con una orden %s sin cobrar',
+    async (status) => {
+      const date = status === 'created' ? '2032-01-01' : '2032-01-03';
+      try {
+        const { hold, reservation } = await unpaidCheckout(date, status);
+        const units = await searchAvailability(checkoutContext(), {
+          checkin: date,
+          checkout: new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10),
+          guests: 2,
+        });
+        expect(units.some((u) => u.id === unitId)).toBe(true);
+        const [saved] =
+          await db`SELECT status FROM reservations WHERE id=${reservation.reservationId}`;
+        expect(saved.status).toBe('NOT_COMPLETED');
+        const [allocation] =
+          await db`SELECT active FROM inventory_allocations WHERE hold_id=${hold.holdId}`;
+        expect(allocation.active).toBe(false);
+        const next = await checkoutAt(date);
+        expect(next.holdId).not.toBe(hold.holdId);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+  it.each(['processing', 'processed'] as const)(
+    'conserva la ocupación si el proveedor informa un cobro %s',
+    async (status) => {
+      const date = status === 'processing' ? '2032-01-05' : '2032-01-07';
+      try {
+        const { reservation } = await unpaidCheckout(date, status);
+        const units = await searchAvailability(checkoutContext(), {
+          checkin: date,
+          checkout: new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10),
+          guests: 2,
+        });
+        expect(units.some((u) => u.id === unitId)).toBe(false);
+        const [saved] =
+          await db`SELECT status FROM reservations WHERE id=${reservation.reservationId}`;
+        expect(saved.status).toBe(status === 'processed' ? 'CONFIRMED' : 'PENDING_CONFIRMATION');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+});
+
+it('un enlace guardado no permite volver a iniciar el pago después del plazo original', async () => {
+  vi.stubEnv('MERCADO_PAGO_ACCESS_TOKEN', 'test-provider-token');
+  const hold = await checkoutAt('2032-02-01');
+  const reservation = await identify(hold, 'expired-link@example.com');
+  vi.stubGlobal('fetch', async () =>
+    Response.json(
+      {
+        id: 'ORDOLDLINK',
+        status: 'created',
+        checkout_url: 'https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=ORDOLDLINK',
+      },
+      { status: 201 },
+    ),
+  );
+  try {
+    const input = {
+      reservationId: reservation.reservationId,
+      checkoutToken: hold.checkoutToken,
+      purpose: 'DEPOSIT' as const,
+    };
+    await createPaymentRequest(checkoutContext(), input);
+    await db`UPDATE reservation_holds SET expires_at=now()-interval '1 second' WHERE id=${hold.holdId}`;
+    await expect(createPaymentRequest(checkoutContext(), input)).rejects.toThrow(/venció/i);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

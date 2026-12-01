@@ -4,6 +4,7 @@ export type CheckoutSession = {
   quoteId: string;
   checkoutToken: string;
   expiresAt: string;
+  serverTime?: string;
   totalCents: string;
   depositCents: string;
   status: Extract<HoldStatus, 'ACTIVE' | 'VERIFYING' | 'UNCERTAIN'>;
