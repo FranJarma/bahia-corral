@@ -2,7 +2,9 @@
 
 **Plataforma web de reservas y operación para un complejo turístico en el Dique Cabra Corral, Salta (Argentina).**
 
-> **Estado actual:** MVP en implementación en `feat/mvp-36-tasks`. Existe una Preview en Vercel y una base de datos Neon separada. No todas las integraciones externas están configuradas ni el MVP se considera listo para producción.
+> **Estado actual (2/12/2026):** la base de alojamiento está integrada en `main` y desplegada en Vercel. El alcance final está en planificación: Banco Macro, servicios, restaurante, consentimiento, ocupación unificada y reportes. No se considera listo para operar ese alcance completo.
+>
+> **Plan vigente propuesto:** [Diseño y brechas](docs/superpowers/specs/2026-12-02-complete-platform-design.md) · [17 tareas de implementación](docs/superpowers/plans/2026-12-02-complete-platform.md) · [Definiciones pendientes](docs/superpowers/plans/2026-12-02-client-questions.md). La actualización de ocupación cada 10 segundos fue confirmada; el producto de Banco Macro y las reglas de servicios siguen pendientes.
 
 ## Objetivo
 
@@ -10,7 +12,9 @@ Centralizar el sitio público, la disponibilidad de alojamientos, las reservas, 
 
 La experiencia visual aprobada por el cliente se encuentra en **[Figma — Diseño de interfaces](https://www.figma.com/design/QL0scBDlEkjJ1la7bgXb1B/Bah%C3%ADa-Corral---DIse%C3%B1o-de-Interfaces)**. **Figma es la fuente de verdad visual:** no rediseñar pantallas, cambiar la identidad o sustituir recursos aprobados sin una decisión explícita.
 
-## Alcance del MVP (Base + M1 + M2)
+## Base existente y alcance histórico (Base + M1 + M2)
+
+Esta sección describe la base anterior. El plan del 2/12 amplía restaurante y servicios y reemplaza Mercado Pago por una única integración Macro para nuevos cobros, pendiente de selección y habilitación. La documentación del plan diferencia funciones actuales de propuestas.
 
 | Superficie     | Funcionalidades previstas                                                                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,7 +27,7 @@ La experiencia visual aprobada por el cliente se encuentra en **[Figma — Dise�
 
 La administración funciona con roles **PLATFORM_ADMIN** (global), **OWNER**, **STAFF** y **CLEANING** (por complejo). Los huéspedes no son miembros del equipo.
 
-**Fuera del MVP:** carta digital y reservas de restaurante (M3/M4), agendas de spa y cava (M5), gestión ampliada de eventos (M6), suscripciones SaaS, promociones, integraciones con Booking/Airbnb, facturación electrónica, WebSockets, MFA y devoluciones automáticas. Los módulos futuros se incorporarán respetando límites del dominio, **sin crear capas, tablas o endpoints vacíos por anticipado**.
+**Cambio de alcance:** carta digital, reservas de restaurante y agendas de spa, cardio y cava forman parte de la propuesta final y están pendientes de desarrollo. Eventos incorpora consultas completas y bloqueos manuales, sin motor comercial de eventos. Siguen fuera suscripciones SaaS, promociones, Booking/Airbnb, facturación electrónica, WebSockets y MFA. Los reintegros se registran y siguen administrativamente; no se ejecutan desde la aplicación. Los módulos futuros se incorporarán respetando límites del dominio, **sin crear capas, tablas o endpoints vacíos por anticipado**.
 
 ## Stack tecnológico previsto
 
@@ -109,7 +113,9 @@ npm run dev
 
 Controles disponibles: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration`, `npm run test:e2e` y `npm run build`. Las pruebas de integración necesitan un motor PostgreSQL de test mediante Testcontainers y las pruebas E2E pueden usar `PLAYWRIGHT_BASE_URL`. Las migraciones requieren `DATABASE_MIGRATION_URL` del entorno correspondiente y deben ejecutarse de manera controlada, separadas del build.
 
-## Plan de trabajo — 36 tareas
+## Plan histórico — 36 tareas
+
+Para la nueva entrega se usa el [plan de ampliación de 17 tareas](docs/superpowers/plans/2026-12-02-complete-platform.md); el desglose siguiente documenta la base anterior.
 
 | Fase                       | Tareas | Resultado esperado                                              |
 | -------------------------- | -----: | --------------------------------------------------------------- |

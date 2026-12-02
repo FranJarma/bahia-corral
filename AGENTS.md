@@ -2,11 +2,17 @@
 
 Este archivo aplica a todos los agentes y colaboradores de este repositorio. Leer primero `README.md`. El diseño validado en [Figma](https://www.figma.com/design/QL0scBDlEkjJ1la7bgXb1B/Bah%C3%ADa-Corral---DIse%C3%B1o-de-Interfaces) es la **única fuente de verdad visual**; la especificación arquitectónica aprobada es la fuente de verdad funcional.
 
+## 0. Alcance actualizado del 2/12/2026
+
+El usuario solicitó planificar directamente en este repositorio la propuesta funcional final. Leer [diseño y brechas](docs/superpowers/specs/2026-12-02-complete-platform-design.md), [plan de implementación](docs/superpowers/plans/2026-12-02-complete-platform.md) y [definiciones pendientes](docs/superpowers/plans/2026-12-02-client-questions.md).
+
+Restaurante, carta digital, agendas de spa/cardio/cava, consentimiento, datos de huéspedes/exportaciones y ocupación unificada forman parte del nuevo alcance propuesto. La pantalla se actualiza cada 10 segundos. El proveedor objetivo de nuevos cobros es Banco Macro; el producto y su alta no están confirmados. No tratar la documentación de planificación como código implementado ni como habilitación productiva.
+
 ## 1. Objetivo y alcance
 
-- Implementar **el MVP Base + M1 + M2** en un monolito modular Next.js, respetando el plan aprobado de **36 tareas**.
+- Conservar la base implementada **Base + M1 + M2** y planificar su ampliación funcional del 2/12 en el mismo monolito modular Next.js. Las 36 tareas corresponden al plan histórico; la ampliación tiene su propio plan revisable.
 - Entregar primero una Preview funcional en Vercel y después un MVP operable tras las pruebas y controles de producción.
-- **No implementar M3–M6**, billing SaaS, CMS general, promociones, MFA, Redis, WebSockets o nuevas integraciones sin decisión y presupuesto adicionales.
+- Restaurante y agendas de servicios quedan contemplados por la propuesta final. Eventos se limita a consultas y bloqueos manuales. No agregar billing SaaS, CMS general, promociones, MFA, Redis, WebSockets, integraciones ajenas o un motor comercial de eventos por anticipación.
 - No sumar features por anticipación: futura extensibilidad mediante fronteras claras, **sin código, endpoints, tablas ni abstracciones vacías**.
 - Todo el contenido orientado a usuarios se escribe en **español**.
 
@@ -62,7 +68,7 @@ Este archivo aplica a todos los agentes y colaboradores de este repositorio. Lee
 - Hold temporal de 10 min y extensión limitada para pago efectivamente iniciado. Nunca liberar una asignación confirmada por expiración de un hold.
 - Dinero exacto (no usar `float` para importes); snapshots históricos de precio; tarifas válidas, ocupación física separada de ocupación tarifaria.
 - Seña es una condición financiera; pagos recibidos pueden ser múltiples y combinar medios. Comprobante adjunto no equivale a ingreso acreditado.
-- En Mercado Pago, confirmar cobros con evidencia del servidor. Webhooks idempotentes y conciliación de resultados inciertos.
+- Confirmar cobros con evidencia del servidor, notificaciones idempotentes y conciliación de resultados inciertos. Macro es el objetivo para nuevos cobros, sujeto al producto habilitado; conservar historial y conciliación de operaciones anteriores de Mercado Pago. Los reintegros del alcance final se registran después de gestionarlos fuera de la aplicación; su ejecución desde el sistema queda deshabilitada en UI y servidor.
 - Las tareas de Trigger.dev, emails de Resend y almacenamiento en R2 utilizan adaptadores acotados, idempotencia y contexto tenant.
 - Nunca registrar contraseñas, OTP, cookies, tokens, secretos o comprobantes completos en logs. No incluir datos reales de huéspedes en tests ni demos.
 
