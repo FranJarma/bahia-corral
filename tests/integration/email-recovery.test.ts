@@ -15,6 +15,8 @@ import { attachGuestToHold } from '@/modules/reservations/application/attach-gue
 
 import { guestPersonalData } from '../support/guest-profile';
 
+import { seedTestPolicies } from '../support/policies';
+
 vi.mock('server-only', () => ({}));
 let pg: Awaited<ReturnType<PostgreSqlContainer['start']>>;
 let db: ReturnType<typeof postgres>;
@@ -80,6 +82,7 @@ beforeAll(async () => {
   const [tenant] =
     await db`INSERT INTO tenants(slug,name) VALUES('email-recovery','Pruebas correo') RETURNING id`;
   tenantId = tenant.id;
+  await seedTestPolicies(db, tenantId);
   const [unit] =
     await db`INSERT INTO accommodation_units(tenant_id,code,slug,name,type,capacity_total,published)
     VALUES(${tenantId},'EMAIL','email-cabin','Cabaña correo','CABIN',8,true) RETURNING id`;

@@ -45,3 +45,7 @@ Ruling: instalar únicamente Chromium headless en la imagen Ubuntu 24.04 — las
 Tasks 2 y 3: código y pruebas completas en e82321a, run 154 con todos los jobs verdes. Se verificaron 74 pruebas de integración y 38 de navegador; recuperación, formularios completos y edición de alojados incluidos. El correo real de Preview sigue condicionado a la configuración de Resend. Se incorpora al siguiente CI una segunda ejecución explícita del migrador sobre todo el esquema del lote.
 
 Task 4: in progress. RED preparado para bloqueo de pago HTTP sin aceptación, versión vinculada a cotización, idempotencia/fecha de servidor, inmutabilidad, permisos y publicación concurrente; también pantalla de consentimiento y publicación administrativa en navegador.
+
+Task 4: RED observado en run 156, commit d1c72ba: seis casos fallan y 74 regresiones pasan. El pago directo llega al proveedor sin consentimiento y no existe publicación versionada. Se implementa el control antes de modificar holds o crear pedidos de pago.
+Ruling: conservar la versión al modificar una reserva confirmada — el nuevo quote debe mantener las condiciones ya aceptadas — se adapta modify-reservation y se agrega una regresión; la reestructuración financiera más amplia sigue en Task 11.
+Ruling: no publicar políticas reales por defecto — falta aprobación del texto final del cliente — la aplicación informa que deben configurarse, el editor permite publicarlas y solo el seed protegido de CI incorpora textos ficticios.

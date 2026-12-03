@@ -32,6 +32,7 @@ const links = [
   { href: '/admin/recepcion', title: 'Recepción', Icon: CalendarDays, permission: 'general' },
   { href: '/admin/limpieza', title: 'Limpieza', Icon: Wrench, permission: 'all' },
   { href: '/admin/pagos', title: 'Pagos', Icon: ClipboardList, permission: 'general' },
+  { href: '/admin/politicas', title: 'Políticas', Icon: ClipboardList, permission: 'owner' },
   { href: '/admin/configuracion', title: 'Configuración', Icon: Settings, permission: 'owner' },
 ] as const;
 

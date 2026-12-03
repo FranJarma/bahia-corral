@@ -10,10 +10,11 @@ import type { CheckoutSession } from '@/modules/availability/domain/checkout-ses
 import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
 import { GuestProfileFields } from '@/modules/guests/ui/guest-profile-fields';
 import { OtpAccess } from '@/modules/guests/ui/otp-access';
+import { PoliciesStep } from '@/modules/policies/ui/policies-step';
 import { DatePicker } from '@/modules/shared-ui/date-picker';
 import { ValidatedLabel } from '@/modules/shared-ui/validated-label';
 
-type Step = 'DATES' | 'CONTACT' | 'PAYMENT';
+type Step = 'DATES' | 'CONTACT' | 'POLICIES' | 'PAYMENT';
 type Hold = {
   holdId: string;
   quoteId: string;
@@ -106,6 +107,7 @@ export function BookingForm({
   const [phone, setPhone] = useState('');
   const [personal, setPersonal] = useState<Record<string, string>>({ documentType: 'DNI' });
   const [reservationId, setReservationId] = useState('');
+  const [policyReady, setPolicyReady] = useState(false);
   const [purpose, setPurpose] = useState<'DEPOSIT' | 'FULL'>('DEPOSIT');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -173,7 +175,7 @@ export function BookingForm({
     }
     setStep(
       current.reservationId && guestProfileSchema.safeParse(current.contact).success
-        ? 'PAYMENT'
+        ? current.policyAccepted ? 'PAYMENT' : 'POLICIES'
         : 'CONTACT',
     );
     if (showNotice) setNotice('Retomamos tu reserva en curso. El plazo original se mantiene.');
@@ -364,7 +366,7 @@ export function BookingForm({
       );
       setReservationId(result.reservationId);
       setReservationReference(result.reference);
-      setStep('PAYMENT');
+      setStep('POLICIES');
     } catch (e) {
       if (e instanceof PublicCheckoutError && e.code === 'CHECKOUT_RECOVERY_REQUIRED') {
         setHold(null);
@@ -409,15 +411,16 @@ export function BookingForm({
   }
   const steps: { id: Step; label: string; Icon: typeof Home }[] = [
     { id: 'DATES', label: 'Estadía y cabaña', Icon: Home },
-    { id: 'CONTACT', label: 'Datos y pago', Icon: CalendarDays },
-    { id: 'PAYMENT', label: 'Confirmación', Icon: Check },
+    { id: 'CONTACT', label: 'Datos', Icon: CalendarDays },
+    { id: 'POLICIES', label: 'Políticas', Icon: Check },
+    { id: 'PAYMENT', label: 'Pago', Icon: Check },
   ];
   const buttonText =
     step === 'DATES'
       ? 'Continuar'
       : step === 'CONTACT'
-        ? 'Continuar a pago'
-        : 'Pagar con Mercado Pago';
+        ? 'Continuar a políticas'
+        : step === 'POLICIES' ? 'Continuar al pago' : 'Pagar con Mercado Pago';
   return (
     <div className="pb-28 md:pb-0">
       <nav className="public-breadcrumb hidden md:flex" aria-label="Migas de pan">
@@ -434,14 +437,14 @@ export function BookingForm({
           ? 'Completá tu reserva'
           : step === 'CONTACT'
             ? 'Tus datos para reservar'
-            : 'Elegí cómo pagar'}
+            : step === 'POLICIES' ? 'Políticas de tu reserva' : 'Elegí cómo pagar'}
       </h1>
       <p className="mt-2 max-w-[520px] text-center text-[12px] leading-6 text-muted md:text-left">
         {step === 'DATES'
           ? 'Ajustá las fechas y cuántos son. A la derecha ves siempre la reserva que estás armando. En pocos pasos la confirmás.'
           : step === 'CONTACT'
             ? 'Completá tus datos para vincular la reserva con tu email. No necesitás crear una cuenta.'
-            : 'Tu estadía está protegida temporalmente. Elegí si preferís pagar la seña o la estadía completa.'}
+            : step === 'POLICIES' ? 'Revisá las condiciones del establecimiento, de reserva y cancelación antes de pagar.' : 'Tu estadía está protegida temporalmente. Elegí si preferís pagar la seña o la estadía completa.'}
       </p>
       <div className="my-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:my-9">
         <p className="text-[11px] leading-5 text-muted md:hidden">
@@ -495,7 +498,7 @@ export function BookingForm({
                 ? 'Datos de tu estadía'
                 : step === 'CONTACT'
                   ? 'Datos de contacto'
-                  : 'Opciones de pago'}
+                  : step === 'POLICIES' ? 'Condiciones de la reserva' : 'Opciones de pago'}
           </h2>
           <p className="mt-2 text-xs leading-6 text-muted">
             {step === 'DATES'
@@ -774,7 +777,7 @@ export function BookingForm({
                 }
               />
               <p className="text-[11px] leading-6 text-muted">
-                Al continuar, aceptás las{' '}
+                Antes del pago podrás revisar y aceptar las{' '}
                 <Link className="underline" href="/terminos-y-condiciones">
                   condiciones de reserva
                 </Link>
@@ -785,9 +788,12 @@ export function BookingForm({
                 type="submit"
                 className="primary-button hidden w-full uppercase md:inline-flex"
               >
-                Continuar a pago <ArrowRight size={15} />
+                Continuar a políticas <ArrowRight size={15} />
               </button>
             </form>
+          )}
+          {!recoveryRequired && step === 'POLICIES' && (
+            <PoliciesStep disabled={busy || restoring || expired || paymentInProgress} onReadyChange={setPolicyReady} onAccepted={() => setStep('PAYMENT')} />
           )}
           {!recoveryRequired && step === 'PAYMENT' && (
             <div className="mt-6 grid gap-5">
@@ -839,7 +845,7 @@ export function BookingForm({
               className="mt-6 text-xs font-semibold text-ink underline underline-offset-4"
               type="button"
               onClick={() => {
-                setStep(step === 'PAYMENT' ? 'CONTACT' : 'DATES');
+                setStep(step === 'PAYMENT' ? 'POLICIES' : step === 'POLICIES' ? 'CONTACT' : 'DATES');
                 setError('');
               }}
             >
@@ -905,9 +911,9 @@ export function BookingForm({
                   ? 'booking-step-form'
                   : step === 'CONTACT'
                     ? 'booking-contact-form'
-                    : undefined
+                    : step === 'POLICIES' ? 'booking-policies-form' : undefined
               }
-              disabled={blocked || (step === 'DATES' && !unitId)}
+              disabled={blocked || (step === 'DATES' && !unitId) || (step === 'POLICIES' && !policyReady)}
               onClick={step === 'PAYMENT' ? next : undefined}
               className={recoveryRequired ? 'hidden' : 'primary-button mt-6 w-full uppercase'}
             >
@@ -936,9 +942,9 @@ export function BookingForm({
               ? 'booking-step-form'
               : step === 'CONTACT'
                 ? 'booking-contact-form'
-                : undefined
+                : step === 'POLICIES' ? 'booking-policies-form' : undefined
           }
-          disabled={blocked || (step === 'DATES' && !unitId)}
+          disabled={blocked || (step === 'DATES' && !unitId) || (step === 'POLICIES' && !policyReady)}
           onClick={step === 'PAYMENT' ? next : undefined}
           className="primary-button mt-3 w-full uppercase"
         >

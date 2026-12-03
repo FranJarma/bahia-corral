@@ -15,6 +15,13 @@ async function main() {
   const db = postgres(url.toString(), { max: 1, prepare: false });
   try {
     const [tenant] = await db`SELECT id FROM tenants WHERE slug='bahia-corral'`;
+    await db.begin(async (tx) => {
+      await tx`SELECT set_config('app.tenant_id',${tenant.id},true)`;
+      const [version] = await tx`INSERT INTO policy_versions(tenant_id,body,created_by)
+        VALUES(${tenant.id},'Políticas ficticias de prueba. No se reciben mascotas. Las condiciones de reserva y cancelación se revisan antes del pago.','e2e-seed') RETURNING id`;
+      await tx`INSERT INTO policy_publications(tenant_id,version_id,updated_by)
+        VALUES(${tenant.id},${version.id},'e2e-seed')`;
+    });
     const password = process.env.E2E_PASSWORD!;
     for (const role of ['OWNER', 'STAFF'] as const) {
       const id = randomUUID(),

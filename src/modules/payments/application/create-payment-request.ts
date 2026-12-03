@@ -12,6 +12,7 @@ import {
   createMercadoPagoGateway,
   isDefiniteCheckoutRejection,
 } from '@/modules/payments/integrations/mercadopago';
+import { assertInitialPaymentConsent } from '@/modules/policies/application/accept-policies';
 import { reservationDisplayTitle } from '@/modules/reservations/domain/display-title';
 
 export async function createPaymentRequest(
@@ -57,6 +58,8 @@ export async function createPaymentRequest(
     if (new Date(hold.expires_at).getTime() <= Date.now()) {
       throw new Error('El checkout venció antes de iniciar el pago');
     }
+    if (input.purpose !== 'BALANCE')
+      await assertInitialPaymentConsent(tx, ctx.tenantId, input.reservationId);
     // Bloqueo de conciliación: la consulta a Mercado Pago puede finalizar después del décimo minuto.
     await tx.execute(sql`UPDATE reservation_holds SET status='VERIFYING',payment_started_at=COALESCE(payment_started_at,now()),
       verification_deadline=COALESCE(verification_deadline,expires_at+interval '5 minutes')

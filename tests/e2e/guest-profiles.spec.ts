@@ -25,9 +25,9 @@ for (const width of [1280, 390]) {
     await page.getByLabel(/^Nacionalidad/).fill('Argentina');
     await page.getByLabel(/^Provincia/).fill('Salta');
     await page.getByLabel(/^País/).fill('Argentina');
-    await page.getByRole('button', { name: 'Continuar a pago', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Continuar a políticas', exact: true }).first().click();
     await expect(
-      page.getByRole('heading', { name: 'Elegí cómo pagar', exact: true }),
+      page.getByRole('heading', { name: 'Políticas de tu reserva', exact: true }),
     ).toBeVisible();
     const result = await (await page.request.get('/api/public/checkout/session')).json();
     expect(result.checkout.contact.documentNumber).toBe('00123456');

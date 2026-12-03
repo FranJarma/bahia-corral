@@ -13,6 +13,8 @@ import { startCheckout } from '@/modules/availability/application/holds';
 import { listAdminGuests, saveGuest } from '@/modules/guests/application/manage-guests';
 import { attachGuestToHold } from '@/modules/reservations/application/attach-guest';
 
+import { seedTestPolicies } from '../support/policies';
+
 vi.mock('server-only', () => ({}));
 let pg: Awaited<ReturnType<PostgreSqlContainer['start']>>;
 let db: ReturnType<typeof postgres>;
@@ -70,6 +72,7 @@ beforeAll(async () => {
   const [tenant] =
     await db`INSERT INTO tenants(slug,name) VALUES('guest-profiles','Perfiles') RETURNING id`;
   tenantId = tenant.id;
+  await seedTestPolicies(db, tenantId);
   const [unit] =
     await db`INSERT INTO accommodation_units(tenant_id,code,slug,name,type,capacity_total,published)
     VALUES(${tenantId},'PROFILE','profile','Cabaña prueba','CABIN',4,true) RETURNING id`;

@@ -34,16 +34,16 @@ export async function modifyReservation(ctx: TenantContext, input: ReservationCh
     ),
   );
   await runTenantTx(ctx, async (tx) => {
-    const [current] = resultRows<{ quote_id: string; status: string }>(
+    const [current] = resultRows<{ quote_id: string; status: string; policy_version_id: string | null; terms_version: string }>(
       await tx.execute(
-        sql`SELECT quote_id,status FROM reservations WHERE tenant_id=${ctx.tenantId} AND id=${input.reservationId} FOR UPDATE`,
+        sql`SELECT quote_id,status,policy_version_id,terms_version FROM reservations WHERE tenant_id=${ctx.tenantId} AND id=${input.reservationId} FOR UPDATE`,
       ),
     );
     if (!current || !['CONFIRMED', 'IN_STAY'].includes(current.status))
       throw new Error('Solo se modifican reservas confirmadas o en estadía');
     const newQuoteId = randomUUID();
-    await tx.execute(sql`INSERT INTO stay_quotes(id,tenant_id,unit_id,checkin,checkout,adults,child_ages,nights,amount_cents,deposit_cents,currency,terms_version)
-      VALUES (${newQuoteId},${ctx.tenantId},${input.unitId},${input.checkin}::date,${input.checkout}::date,${input.adults},${sql.param(input.childAges)}::integer[],${JSON.stringify(nextQuote.nights)}::jsonb,${nextQuote.totalCents},${nextQuote.depositCents},'ARS','v1')`);
+    await tx.execute(sql`INSERT INTO stay_quotes(id,tenant_id,unit_id,checkin,checkout,adults,child_ages,nights,amount_cents,deposit_cents,currency,terms_version,policy_version_id)
+      VALUES (${newQuoteId},${ctx.tenantId},${input.unitId},${input.checkin}::date,${input.checkout}::date,${input.adults},${sql.param(input.childAges)}::integer[],${JSON.stringify(nextQuote.nights)}::jsonb,${nextQuote.totalCents},${nextQuote.depositCents},'ARS',${current.terms_version},${current.policy_version_id})`);
     // El UPDATE de la allocation bajo restricción GiST puede fallar y revertir TODO el cambio.
     const changed = resultRows<{ id: string }>(
       await tx.execute(sql`UPDATE inventory_allocations SET unit_id=${input.unitId},checkin=${input.checkin}::date,checkout=${input.checkout}::date,updated_at=now()

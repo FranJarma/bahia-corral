@@ -97,6 +97,8 @@ jobs:
         timeout-minutes: 5
         run: npx playwright install --only-shell chromium
       - run: npm run db:migrate
+      - name: Verificar segunda ejecución del migrador
+        run: npm run db:migrate
       - run: npm run db:seed
       - run: npx tsx scripts/seed-e2e.ts
       - run: npm run test:e2e -- --workers=2 --reporter=line,html

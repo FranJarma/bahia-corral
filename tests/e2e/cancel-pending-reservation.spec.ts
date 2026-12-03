@@ -4,6 +4,8 @@ import { expect, test } from '@playwright/test';
 
 import { guestPersonalData } from '../support/guest-profile';
 
+import { acceptCurrentPolicies } from './support/policies';
+
 test.skip(process.env.E2E_TEST_DATABASE !== '1', 'Sólo modifica la base descartable de CI');
 for (const width of [1280, 390]) {
   test(
@@ -34,6 +36,7 @@ for (const width of [1280, 390]) {
       });
       expect(identified.status(), await identified.text()).toBe(201);
       const reservation = await identified.json();
+      await acceptCurrentPolicies(page.request);
       const endpoint = '/api/admin/reservations/' + reservation.reservationId;
       expect(
         (

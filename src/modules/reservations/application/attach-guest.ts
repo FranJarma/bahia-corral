@@ -108,18 +108,19 @@ export async function attachGuestToHold(
       adults: number;
       child_ages: number[];
       terms_version: string;
+      policy_version_id: string | null;
     }>(
       await tx.execute(sql`
-      SELECT checkin::text,checkout::text,adults,child_ages,terms_version FROM stay_quotes WHERE tenant_id=${ctx.tenantId} AND id=${hold.quote_id}
+      SELECT checkin::text,checkout::text,adults,child_ages,terms_version,policy_version_id FROM stay_quotes WHERE tenant_id=${ctx.tenantId} AND id=${hold.quote_id}
     `),
     );
     const [tenant] = resultRows<{ balance_due_policy: string }>(
       await tx.execute(sql`SELECT balance_due_policy FROM tenants WHERE id=${ctx.tenantId}`),
     );
     await tx.execute(sql`INSERT INTO reservations
-      (id,tenant_id,reference,unit_id,guest_id,quote_id,checkin,checkout,adults,child_ages,origin,balance_due_policy,terms_version,guest_snapshot)
+      (id,tenant_id,reference,unit_id,guest_id,quote_id,checkin,checkout,adults,child_ages,origin,balance_due_policy,terms_version,guest_snapshot,policy_version_id)
       VALUES(${reservationId},${ctx.tenantId},${reference},${hold.unit_id},${guestId},${hold.quote_id},${quote.checkin}::date,${quote.checkout}::date,
-        ${quote.adults},${sql.param(quote.child_ages)}::integer[],${input.origin},${input.balanceDuePolicy ?? tenant.balance_due_policy},${quote.terms_version},${JSON.stringify(snapshot)}::jsonb)`);
+        ${quote.adults},${sql.param(quote.child_ages)}::integer[],${input.origin},${input.balanceDuePolicy ?? tenant.balance_due_policy},${quote.terms_version},${JSON.stringify(snapshot)}::jsonb,${quote.policy_version_id})`);
     await tx.execute(
       sql`UPDATE reservation_holds SET reservation_id=${reservationId}, contact_snapshot=${JSON.stringify(snapshot)}::jsonb WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`,
     );

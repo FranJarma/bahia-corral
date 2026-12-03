@@ -18,5 +18,7 @@ export type CheckoutSession = {
   childAges: number[];
   reservationId: string | null;
   reference: string | null;
+  policyVersionId?: string | null;
+  policyAccepted?: boolean;
   contact: (GuestContact & { email: string }) | null;
 };

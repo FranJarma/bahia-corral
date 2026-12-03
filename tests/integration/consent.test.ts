@@ -142,7 +142,7 @@ it('impide alterar las versiones y aceptaciones registradas', async () => {
   const reservation = await pending();
   const { acceptReservationPolicies } = await import('@/modules/policies/application/accept-policies');
   await acceptReservationPolicies(ctx(), { checkoutToken: reservation.checkoutToken, policyVersionId: version.id, accepted: true });
-  await expect(db`UPDATE policy_versions SET body='Texto alterado' WHERE id=${version.id}`).rejects.toThrow();
+  await expect(db`UPDATE policy_versions SET body='Texto alterado con longitud suficiente para publicar' WHERE id=${version.id}`).rejects.toThrow();
   await expect(db`UPDATE reservation_consents SET accepted_at='1900-01-01' WHERE reservation_id=${reservation.reservationId}`).rejects.toThrow();
 });
 it('controla permisos, tenant y publicación concurrente sin sobreescribir otra versión', async () => {
@@ -157,4 +157,20 @@ it('controla permisos, tenant y publicación concurrente sin sobreescribir otra 
     publishPolicyVersion(actor(), { text: text + ' B', expectedPublishedVersionId: previous!.id }),
   ]);
   expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+});
+
+it('conserva las condiciones aceptadas al modificar una reserva confirmada', async () => {
+  const version = await publish();
+  const reservation = await pending();
+  const { acceptReservationPolicies } = await import('@/modules/policies/application/accept-policies');
+  const { confirmReservation } = await import('@/modules/reservations/application/confirm-reservation');
+  const { modifyReservation } = await import('@/modules/reservations/application/modify-reservation');
+  await acceptReservationPolicies(ctx(), { checkoutToken: reservation.checkoutToken, policyVersionId: version.id, accepted: true });
+  await confirmReservation(ctx(), { reservationId: reservation.reservationId, exceptional: { role: 'OWNER', reason: 'Prueba administrativa sin cobro' } });
+  await publish(text + ' Condiciones futuras.');
+  await modifyReservation(ctx(), { reservationId: reservation.reservationId, unitId, checkin: '2040-05-01', checkout: '2040-05-02', adults: 2, childAges: [], reason: 'Cambio de fecha de prueba' });
+  const [stored] = await db`SELECT r.policy_version_id,q.policy_version_id AS quoted,c.policy_version_id AS accepted
+    FROM reservations r JOIN stay_quotes q ON q.id=r.quote_id
+    JOIN reservation_consents c ON c.reservation_id=r.id WHERE r.id=${reservation.reservationId}`;
+  expect(stored).toMatchObject({ policy_version_id: version.id, quoted: version.id, accepted: version.id });
 });

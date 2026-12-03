@@ -10,8 +10,10 @@ import {
 } from '@/infrastructure/db/tenant-transaction';
 import { holdExpiresAt } from '@/modules/availability/domain/holds';
 import { expireCheckoutPayments } from '@/modules/payments/application/expire-checkout-payments';
+import { getPublishedPolicies } from '@/modules/policies/application/get-policies';
 import { getQuoteInput } from '@/modules/pricing/application/get-quote';
 import { quoteStay, quoteToRecord } from '@/modules/pricing/domain/pricing-engine';
+import { DomainError } from '@/shared/domain-error';
 
 export type StartCheckoutInput = {
   unitId: string;
@@ -89,6 +91,8 @@ export async function startCheckout(
   ctx: TenantContext,
   input: StartCheckoutInput,
 ): Promise<CheckoutHold> {
+  const policy = await getPublishedPolicies(ctx.tenantId);
+  if (!policy) throw new DomainError('POLICIES_NOT_CONFIGURED', 'Las políticas de reserva todavía no están publicadas. Contactá al complejo.');
   // La tarifa se obtiene del servidor, nunca del cliente. Un cambio simultáneo de tarifa
   // entre esta lectura y la asignación se mantiene como cotización protegida al adquirir hold.
   const quote = quoteStay(
@@ -102,9 +106,9 @@ export async function startCheckout(
     const checkoutToken = randomBytes(32).toString('base64url');
     const tokenHash = createHash('sha256').update(checkoutToken).digest('hex');
     const expiresAt = holdExpiresAt(new Date());
-    await tx.execute(sql`INSERT INTO stay_quotes(id,tenant_id,unit_id,checkin,checkout,adults,child_ages,nights,amount_cents,deposit_cents,currency,terms_version)
+    await tx.execute(sql`INSERT INTO stay_quotes(id,tenant_id,unit_id,checkin,checkout,adults,child_ages,nights,amount_cents,deposit_cents,currency,terms_version,policy_version_id)
       VALUES(${quoteId},${ctx.tenantId},${quote.unitId},${quote.checkin}::date,${quote.checkout}::date,${quote.adults},
-        ${sql.param(quote.childAges)}::integer[],${JSON.stringify(serialized.nights)}::jsonb,${serialized.totalCents},${serialized.depositCents},'ARS','v1')`);
+        ${sql.param(quote.childAges)}::integer[],${JSON.stringify(serialized.nights)}::jsonb,${serialized.totalCents},${serialized.depositCents},'ARS',${policy.id},${policy.id})`);
     await tx.execute(sql`INSERT INTO reservation_holds(id,tenant_id,unit_id,quote_id,expires_at,checkout_token_hash,status)
       VALUES(${holdId},${ctx.tenantId},${quote.unitId},${quoteId},${expiresAt.toISOString()}::timestamptz,${tokenHash},'ACTIVE')`);
     await tx.execute(sql`INSERT INTO outbox_jobs(tenant_id,kind,entity_id,due_at)
