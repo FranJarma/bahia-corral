@@ -2,7 +2,9 @@
 
 **Plataforma web de reservas y operación para un complejo turístico en el Dique Cabra Corral, Salta (Argentina).**
 
-> **Estado actual:** MVP en implementación en `feat/mvp-36-tasks`. Existe una Preview en Vercel y una base de datos Neon separada. No todas las integraciones externas están configuradas ni el MVP se considera listo para producción.
+> **Estado actual (3/12/2026):** `main` contiene la base de alojamiento, inspeccionada en `40130fd4861855c31d06414277f2344bf4e70222`, con un despliegue Vercel en estado READY. El alcance final ampliado está en planificación: este cambio actualiza documentación y no implementa sus módulos.
+>
+> **Plan vigente propuesto:** [Diseño y brechas](docs/superpowers/specs/2026-12-03-complete-platform-design.md) · [24 tareas de implementación](docs/superpowers/plans/2026-12-03-complete-platform.md) · [Definiciones pendientes](docs/superpowers/plans/2026-12-03-client-questions.md) · [Memoria y evidencia del proyecto](docs/project-context.md). Los documentos del 2/12 quedan como antecedentes sustituidos.
 
 ## Objetivo
 
@@ -10,20 +12,26 @@ Centralizar el sitio público, la disponibilidad de alojamientos, las reservas, 
 
 La experiencia visual aprobada por el cliente se encuentra en **[Figma — Diseño de interfaces](https://www.figma.com/design/QL0scBDlEkjJ1la7bgXb1B/Bah%C3%ADa-Corral---DIse%C3%B1o-de-Interfaces)**. **Figma es la fuente de verdad visual:** no rediseñar pantallas, cambiar la identidad o sustituir recursos aprobados sin una decisión explícita.
 
-## Alcance del MVP (Base + M1 + M2)
+## Base existente y alcance histórico (Base + M1 + M2)
 
-| Superficie     | Funcionalidades previstas                                                                                                                                     |
+Esta sección resume la base del código inspeccionado. La ampliación del 3/12 conserva esa base y completa los circuitos pendientes. No interpretar una ruta, un adaptador o una pantalla existente como prueba de operación completa.
+
+| Superficie     | Base inspeccionada                                                                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sitio público  | Landing, fichas de seis alojamientos, consulta de disponibilidad y cotización por fechas y ocupantes                                                          |
+| Sitio público  | Landing, fichas de seis alojamientos, disponibilidad y cotización; catálogo/fotos públicos todavía usan datos fijos                                                          |
 | Checkout       | Una unidad por reserva, bloqueo temporal, pago de seña con Mercado Pago Checkout Pro y confirmación verificada                                                |
-| Mis reservas   | Guest checkout; acceso posterior a una reserva concreta mediante código OTP por email; cuenta opcional                                                        |
+| Mis reservas   | Guest checkout y acceso OTP antiguo; recuperación sin referencia preparada localmente y pendiente de integrar                                                        |
 | Administración | Dashboard, calendario, reservas manuales y telefónicas, alojamientos, tarifas, huéspedes, pagos y consultas de eventos                                        |
-| M1 — Cobranzas | Registro de pagos y comprobantes, enlaces de saldo, recordatorios por correo y devoluciones totales o parciales de Mercado Pago con aprobación administrativa |
-| M2 — Operación | Estados de limpieza, personal de limpieza y pantalla de recepción con actualización periódica                                                                 |
+| M1 — Cobranzas | Pagos, comprobantes y adaptadores de comunicación/reintegros; saldo, avisos y proveedor requieren las correcciones del plan |
+| M2 — Operación | Estados de limpieza y recepción de alojamientos; faltan asignaciones por trabajador y ocupación unificada cada 10 segundos                                                                 |
 
 La administración funciona con roles **PLATFORM_ADMIN** (global), **OWNER**, **STAFF** y **CLEANING** (por complejo). Los huéspedes no son miembros del equipo.
 
-**Fuera del MVP:** carta digital y reservas de restaurante (M3/M4), agendas de spa y cava (M5), gestión ampliada de eventos (M6), suscripciones SaaS, promociones, integraciones con Booking/Airbnb, facturación electrónica, WebSockets, MFA y devoluciones automáticas. Los módulos futuros se incorporarán respetando límites del dominio, **sin crear capas, tablas o endpoints vacíos por anticipado**.
+**Alcance final a completar:** contenido administrable de Inicio, Nosotros, Experiencias, Eventos y Contacto con borradores, vista previa, publicación y recuperación; galerías de alojamientos; catálogo/agendas de servicios; carta y reservas de restaurante; promociones; gestión comercial de eventos con presupuestos, cobros y bloqueos; datos/consentimiento de huéspedes; limpieza, calendario unificado, exportaciones PDF/Excel y totales. La web consume precios, capacidades y disponibilidad de sus módulos, sin duplicarlos como textos del editor.
+
+Para nuevos cobros se integrará **un solo producto de Banco Macro**, por confirmar y validar en su ambiente de pruebas. Se conserva el historial de Mercado Pago. Los reintegros del alcance final se ejecutan fuera del sistema y se registran administrativamente; el plan deshabilita su ejecución desde la aplicación en UI y servidor.
+
+Siguen fuera el constructor visual libre, las páginas/estilos ilimitados, tienda y stock de vinos, pedidos/comandas/caja/POS del restaurante, mesas físicas, suscripciones SaaS, Booking/Airbnb, facturación electrónica, WebSockets y MFA. No crear capas, tablas o endpoints vacíos por anticipado.
 
 ## Stack tecnológico previsto
 
@@ -34,7 +42,7 @@ La administración funciona con roles **PLATFORM_ADMIN** (global), **OWNER**, **
 | Arquitectura          | Monolito modular, Screaming Architecture por dominio/feature                                                                                             |
 | Datos                 | PostgreSQL en Neon + Drizzle ORM, restricciones transaccionales y RLS por tenant                                                                         |
 | Autenticación         | Better Auth; **nombre de usuario y contraseña para el equipo**, correo verificado para recuperación, OTP por email para huéspedes; **sin MFA en el MVP** |
-| Pagos                 | Mercado Pago Checkout Pro mediante Orders API + registro manual de pagos                                                                                 |
+| Pagos                 | Actual: Mercado Pago Orders API y pagos manuales. Objetivo: un producto Macro para nuevos cobros, con conciliación histórica MP                                                                                 |
 | Jobs y notificaciones | Trigger.dev (adaptador propio + outbox) y Resend (plantillas propias)                                                                                    |
 | Archivos              | Cloudflare R2, con separación entre fotografías públicas y comprobantes privados                                                                         |
 | Observabilidad        | Sentry + herramientas de Vercel, Neon y Trigger.dev                                                                                                      |
@@ -42,7 +50,7 @@ La administración funciona con roles **PLATFORM_ADMIN** (global), **OWNER**, **
 | Tests                 | Vitest, PostgreSQL real con Testcontainers y Playwright                                                                                                  |
 | Hosting               | Vercel, con promoción a producción bajo aprobación manual                                                                                                |
 
-**Importante:** esta tabla describe decisiones de diseño, **no dependencias ya instaladas**. El estado real del repositorio se actualizará en cada entrega.
+La aplicación y sus dependencias base existen. Las integraciones requieren configuración y pruebas por entorno. La ampliación de contenido, servicios, restaurante y pagos no está implementada por este cambio documental.
 
 ## Organización de código proyectada
 
@@ -59,6 +67,10 @@ src/
     identity-access/
     housekeeping/
     event-inquiries/
+    media/                  # nuevo: imágenes públicas validadas
+    service-bookings/       # nuevo: catálogo, agendas y reservas de servicios
+    restaurant-menu/        # nuevo: menús y platos
+    site-content/           # nuevo: contenido editorial versionado
   infrastructure/           # BD, mail, jobs, storage, seguridad, observabilidad
   shared/                   # código genuinamente compartido
   trigger/                  # entradas de workers
@@ -69,20 +81,20 @@ docs/                       # decisiones y documentación técnica
 AGENTS.md                   # convenciones obligatorias para agentes de IA
 ```
 
-Cada módulo tendrá sólo las carpetas que necesite (`domain`, `application`, `data`, `ui`, `integrations`). **La lógica de negocio vive en Domain/Application**, no en componentes React ni en proveedores externos.
+Los cuatro módulos marcados como nuevos son parte del plan, no carpetas implementadas. Cada módulo tendrá sólo las carpetas que necesite (`domain`, `application`, `data`, `ui`, `integrations`). **La lógica de negocio vive en Domain/Application**, no en componentes React ni en proveedores externos.
 
 ## Principios y decisiones críticas
 
 - **Una reserva = una unidad física.** La disponibilidad no admite superposiciones, incluidas las reservas creadas manualmente.
-- **Continuidad del checkout:** en el mismo navegador se retoma la reserva pendiente usando una cookie HttpOnly. En otro dispositivo se verifica el correo mediante OTP y se rota el acceso, sin extender el plazo original. Una coincidencia de correo nunca otorga acceso por sí sola.
+- **Continuidad del checkout, objetivo de la tarea 2:** conservar la cookie HttpOnly y completar la recuperación por correo/OTP sin referencia, rotando el secreto sin extender el plazo. El paquete local del 1/12 debe revisarse e integrarse; no está en `main`. Una coincidencia de correo no otorga acceso por sí sola.
 - **Huéspedes:** se reutiliza el contacto por correo normalizado; sin correo, por nombre, apellido y teléfono normalizados. Los duplicados históricos se consolidan sin borrar reservas, pagos ni registros originales.
 - **Un intento web pendiente por huésped:** la creación se serializa en PostgreSQL y rechaza un segundo intento mientras el anterior siga vigente o en conciliación. Los reintentos del mismo checkout son idempotentes.
 - **Checkout de 10 minutos**, con hasta 5 minutos adicionales para verificar un cobro realmente iniciado. Un pago de resultado desconocido se concilia antes de liberar la disponibilidad comprometida.
 - **Vencimiento:** un intento sin pago iniciado pasa a No completada y libera su hold. La búsqueda de disponibilidad, el listado administrativo y la recuperación del checkout ejecutan la limpieza; además se registra la tarea en la outbox para el scheduler. Los pagos iniciados o inciertos requieren conciliación y las reservas confirmadas conservan su asignación.
 - **Anulación administrativa:** Administrador y Personal administrativo pueden anular reservas Por Confirmar o Confirmadas desde el botón rojo Anular en la columna Acciones del listado o desde su modal, con motivo obligatorio y confirmación. Se conserva la reserva y su auditoría, se libera la asignación y se cierra el checkout. La anulación explícita también admite pagos en verificación; conserva los cobros y cualquier acreditación posterior se registra como incidencia para revisión administrativa, sin reabrir la reserva ni devolver dinero automáticamente. La expiración automática sigue protegiendo los pagos inciertos.
-- **Devoluciones de Mercado Pago:** desde el detalle de una reserva anulada se solicita un importe del pago original. Personal administrativo puede solicitar; el Administrador aprueba y confirma el envío al proveedor. Se conserva cada cobro y la devolución sólo se da por realizada con evidencia de Mercado Pago. La anulación no devuelve dinero por sí sola. Ver [operación de devoluciones](./docs/mercadopago-refunds.md).
-- **Inicio del pago:** un rechazo definitivo de Mercado Pago deja el intento rechazado y permite reintentar dentro del plazo original. Un resultado incierto conserva el bloqueo y requiere verificación antes de otro intento. Al volver a enviar un pago ya creado se reutiliza su enlace, sin crear otra orden.
-- **Precios históricos inmutables:** cotización por noche, tarifa base obligatoria y reglas por ocupación; cambios futuros de tarifas no alteran reservas existentes.
+- **Reintegros del alcance final:** solicitud, autorización e importe efectivamente devuelto se registran; la ejecución la realiza la administración fuera del sistema. El código anterior de ejecución por proveedor se deshabilita al implementar la tarea 12, conservando historial y conciliación. [Operación MP anterior](./docs/mercadopago-refunds.md) es una referencia histórica, no autorización para ejecutar nuevos reintegros.
+- **Inicio y saldo del pago:** un rechazo definitivo permite reintentar dentro del plazo; un resultado incierto se concilia antes de otro intento. El plan desacopla los enlaces de saldo del hold inicial. Un cobro manual se registra aunque haya un checkout externo abierto; si un cobro posterior produce excedente se registra como incidencia, sin ocultarlo ni devolverlo automáticamente.
+- **Precios históricos inmutables:** cotización por noche, tarifa base obligatoria y reglas por ocupación; cambios futuros de tarifas/promociones/servicios no alteran importes aceptados. Modificar una reserva cobrada requiere una revisión explícita y atómica, conservando pagos e inventario si la modificación falla.
 - **Menores de 4 años:** no se cobran, pero cuentan para la capacidad total.
 - **Seña como condición financiera:** la reserva puede estar confirmada y tener un saldo pendiente; se permiten excepciones administrativas auditadas.
 - **Seguridad por tenant:** autorización en servidor, RLS y relaciones de datos que impiden mezclar complejos.
@@ -109,7 +121,9 @@ npm run dev
 
 Controles disponibles: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test:unit`, `npm run test:integration`, `npm run test:e2e` y `npm run build`. Las pruebas de integración necesitan un motor PostgreSQL de test mediante Testcontainers y las pruebas E2E pueden usar `PLAYWRIGHT_BASE_URL`. Las migraciones requieren `DATABASE_MIGRATION_URL` del entorno correspondiente y deben ejecutarse de manera controlada, separadas del build.
 
-## Plan de trabajo — 36 tareas
+## Plan histórico — 36 tareas
+
+Para la entrega ampliada se usa exclusivamente el [plan vigente de 24 tareas](docs/superpowers/plans/2026-12-03-complete-platform.md). El desglose siguiente es un antecedente de la base anterior y no mide el avance actual.
 
 | Fase                       | Tareas | Resultado esperado                                              |
 | -------------------------- | -----: | --------------------------------------------------------------- |
@@ -118,7 +132,7 @@ Controles disponibles: `npm run lint`, `npm run format:check`, `npm run typechec
 | 3. Pagos y comunicación    |     10 | Mercado Pago, OTP, email, jobs, archivos y cobranzas            |
 | 4. Operación y publicación |      9 | Limpieza, recepción, dashboard, pruebas y entrega en Vercel     |
 
-**Meta:** prototipo navegable en Vercel durante las etapas iniciales y, al completar las 36 tareas y sus verificaciones, MVP operable dentro del alcance contratado.
+**Hitos vigentes:** Preview funcional y persistente con pruebas de los flujos incluidos; luego, habilitación real con configuraciones externas, aceptación y autorización de publicación. El sandbox de Macro requiere producto y acceso confirmados: no se da por validado mediante simuladores de CI.
 
 ## Diseño y revisión visual
 
@@ -137,13 +151,13 @@ Leé [AGENTS.md](./AGENTS.md) antes de colaborar mediante agentes de IA.
 
 ## Próxima evolución
 
-Incorporar feature flags para habilitar funcionalidades progresivamente por entorno y por complejo. Los controles deben aplicarse tanto en la interfaz como en el servidor y conservar los permisos existentes. Esta entrega no incorpora todavía el sistema de flags.
+El plan incorpora controles explícitos de activación por entorno para el cambio de proveedor y los módulos afectados, tanto en UI como en servidor. No añadir una plataforma genérica de flags ni funciones SaaS por anticipación.
 
 ## Referencias
 
 - [Diseño de interfaces aprobado (Figma)](https://www.figma.com/design/QL0scBDlEkjJ1la7bgXb1B/Bah%C3%ADa-Corral---DIse%C3%B1o-de-Interfaces)
 - Repositorios previos de referencia visual: [landing](https://github.com/FranJarma/bahia-corral-landing) y [backoffice](https://github.com/FranJarma/bahia-corral-backoffice). **Este repositorio es el canónico para el nuevo desarrollo.**
-- Las especificaciones técnicas y los planes de trabajo aprobados en Superpowers deben incorporarse al repositorio mediante revisión, cuidando la información sensible al ser público.
+- [Propuesta técnica vigente](docs/superpowers/specs/2026-12-03-complete-platform-design.md) y [memoria del proyecto](docs/project-context.md). Revisar sus decisiones antes de implementar y registrar resultados por commit; el repositorio es público.
 
 ---
 

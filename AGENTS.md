@@ -1,12 +1,19 @@
 # AGENTS.md — Reglas de trabajo para Bahía Corral
 
-Este archivo aplica a todos los agentes y colaboradores de este repositorio. Leer primero `README.md`. El diseño validado en [Figma](https://www.figma.com/design/QL0scBDlEkjJ1la7bgXb1B/Bah%C3%ADa-Corral---DIse%C3%B1o-de-Interfaces) es la **única fuente de verdad visual**; la especificación arquitectónica aprobada es la fuente de verdad funcional.
+Este archivo aplica a todos los agentes y colaboradores de este repositorio. Leer primero `README.md`. El diseño validado en [Figma](https://www.figma.com/design/QL0scBDlEkjJ1la7bgXb1B/Bah%C3%ADa-Corral---DIse%C3%B1o-de-Interfaces) es la **única fuente de verdad visual**; el alcance comercial vigente y las decisiones explícitas de Francisco definen las funciones. Las propuestas técnicas se revisan antes de implementarlas.
+
+## 0. Alcance actualizado del 3/12/2026
+
+El usuario solicitó planificar directamente en este repositorio la propuesta funcional final. Leer [diseño y brechas](docs/superpowers/specs/2026-12-03-complete-platform-design.md), [24 tareas de implementación](docs/superpowers/plans/2026-12-03-complete-platform.md), [definiciones pendientes](docs/superpowers/plans/2026-12-03-client-questions.md) y [memoria del proyecto](docs/project-context.md). El plan del 2/12 quedó sustituido.
+
+El alcance vigente incluye contenido web con estructura fija y versionado, galerías, catálogo/agendas de servicios, carta y reservas de restaurante, promociones, gestión comercial de eventos/presupuestos/cobros/bloqueos, consentimiento, datos de huéspedes/exportaciones y ocupación unificada cada 10 segundos. El proveedor de nuevos cobros será un producto de Banco Macro aún por confirmar y validar; conservar historial MP. No tratar esta documentación como código implementado, aceptación de nuevas propuestas técnicas ni habilitación productiva.
 
 ## 1. Objetivo y alcance
 
-- Implementar **el MVP Base + M1 + M2** en un monolito modular Next.js, respetando el plan aprobado de **36 tareas**.
+- Conservar la base implementada **Base + M1 + M2** y planificar su ampliación funcional del 3/12 en el mismo monolito modular Next.js. Las 36 tareas corresponden al plan histórico; la ampliación tiene un plan revisable de 24 tareas pendientes.
 - Entregar primero una Preview funcional en Vercel y después un MVP operable tras las pruebas y controles de producción.
-- **No implementar M3–M6**, billing SaaS, CMS general, promociones, MFA, Redis, WebSockets o nuevas integraciones sin decisión y presupuesto adicionales.
+- El editor del sitio permite cambios sin desarrollador, con campos/secciones definidos y Figma aprobado. Tarifas/capacidades/servicios/disponibilidad provienen de módulos operativos; políticas mantienen su versión y evidencia de aceptación. No crear un constructor visual libre, páginas ilimitadas o edición de código/estilos arbitrarios.
+- Eventos incluye presupuesto/condiciones/estados, señas/pagos/saldos y bloqueos compatibles con servicios/alojamientos; no contratación o cobro público automático. Restaurante se gestiona por turnos/cupos, no mesas físicas, comandas/POS o stock. No agregar billing SaaS, MFA, Redis, WebSockets o integraciones ajenas por anticipación.
 - No sumar features por anticipación: futura extensibilidad mediante fronteras claras, **sin código, endpoints, tablas ni abstracciones vacías**.
 - Todo el contenido orientado a usuarios se escribe en **español**.
 
@@ -57,13 +64,14 @@ Este archivo aplica a todos los agentes y colaboradores de este repositorio. Lee
 
 - Neon PostgreSQL + Drizzle. Toda operación sobre datos del complejo debe tener contexto `tenant_id` fiable y aplicar RLS, junto con autorización del caso de uso.
 - `PLATFORM_ADMIN` es global; `OWNER`, `STAFF`, `CLEANING` usan Membership por tenant; huésped no es Membership.
-- Sesiones administrativas de 30 días fijos; Better Auth sin MFA en el MVP. Invitación obligatoria para el personal. OTP por email para acceso limitado a una reserva concreta.
+- Sesiones administrativas de 30 días fijos; Better Auth sin MFA en el MVP. Invitación obligatoria para el personal. El plan integra acceso huésped por correo/OTP sin referencia; cuenta/Google son opcionales para huéspedes, nunca autoasignan Membership ni cambian el login del equipo.
 - Una reserva ocupa una sola unidad física. Las transacciones y restricciones de PostgreSQL deben impedir dobles asignaciones con rangos solapados.
 - Hold temporal de 10 min y extensión limitada para pago efectivamente iniciado. Nunca liberar una asignación confirmada por expiración de un hold.
-- Dinero exacto (no usar `float` para importes); snapshots históricos de precio; tarifas válidas, ocupación física separada de ocupación tarifaria.
-- Seña es una condición financiera; pagos recibidos pueden ser múltiples y combinar medios. Comprobante adjunto no equivale a ingreso acreditado.
-- En Mercado Pago, confirmar cobros con evidencia del servidor. Webhooks idempotentes y conciliación de resultados inciertos.
-- Las tareas de Trigger.dev, emails de Resend y almacenamiento en R2 utilizan adaptadores acotados, idempotencia y contexto tenant.
+- Dinero exacto (centavos enteros, no `float`); snapshots históricos de precio/promoción/condiciones; tarifas válidas, ocupación física separada de ocupación tarifaria. Desactivar servicios conserva historial y editar precios no revaloriza reservas aceptadas.
+- Seña es una condición financiera; pagos recibidos pueden ser múltiples y combinar medios. OWNER y STAFF conservan la excepción de confirmar sin cobro, con deuda y auditoría. Comprobante adjunto no equivale a ingreso acreditado. Registrar cobros reales aunque haya un enlace externo abierto; conciliar cobros tardíos/excedentes sin anularlos ni reabrir reservas automáticamente.
+- Alojamiento, servicio y evento mantienen su propio inventario/estado y un objetivo financiero explícito. No crear reservas de cabaña ficticias para cobrar otros servicios. Modificaciones cobradas se aceptan explícitamente y mantienen inventario/precio previo si hay conflicto.
+- Confirmar cobros con evidencia del servidor, notificaciones idempotentes y conciliación de resultados inciertos. Macro es el objetivo para nuevos cobros, sujeto al producto habilitado; conservar historial y conciliación de operaciones anteriores de Mercado Pago. Los reintegros del alcance final se registran después de gestionarlos fuera de la aplicación; su ejecución desde el sistema queda deshabilitada en UI y servidor.
+- Las tareas de Trigger.dev, emails de Resend y almacenamiento en R2 utilizan adaptadores acotados, idempotencia y contexto tenant. Fotos públicas y comprobantes privados nunca comparten permisos; conservar imágenes necesarias para recuperar versiones publicadas.
 - Nunca registrar contraseñas, OTP, cookies, tokens, secretos o comprobantes completos en logs. No incluir datos reales de huéspedes en tests ni demos.
 
 ## 6. Pruebas y criterios de aceptación
@@ -86,12 +94,12 @@ Este archivo aplica a todos los agentes y colaboradores de este repositorio. Lee
 
 ## 8. Proceso para agentes
 
-1. Leer `README.md`, los documentos de arquitectura y el plan de Superpowers de la tarea.
+1. Leer `README.md`, `docs/project-context.md`, diseño y plan vigentes. Revisar decisiones técnicas propuestas antes de ejecutar; no retomar exclusiones sustituidas del 2/12.
 2. Inspeccionar el código existente **antes** de cambiarlo; conservar patrones válidos y evitar refactors no relacionados.
 3. Confirmar entradas/salidas y dependencias. No cambiar decisiones aprobadas sin señalarlo.
 4. Implementar cambios mínimos, ejecutar tests, lint, tipos y build disponibles.
 5. Verificar UI contra Figma y reportar cualquier discrepancia. Documentar limitaciones externas.
-6. Mostrar el resultado verificable, archivos cambiados, pruebas realizadas y pendientes reales.
+6. Mostrar el resultado verificable, archivos cambiados, pruebas realizadas y pendientes reales. Actualizar `docs/project-context.md` con el commit y su evidencia al cerrar cada entrega.
 7. Nunca afirmar que un workflow pasó, que una URL funciona o que un despliegue ocurrió sin comprobarlo.
 
 La prioridad es **código legible y funcional, experiencia fiel a Figma, seguridad de reservas/pagos, y entrega terminada**, no cantidad de abstracciones ni métricas artificiales.
