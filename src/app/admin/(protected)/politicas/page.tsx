@@ -16,7 +16,10 @@ export default async function PoliciesPage() {
         title="Políticas"
         subtitle="Condiciones del establecimiento, reservas y cancelaciones."
       />
-      <PoliciesManager initial={await getPublishedPolicies(actor.tenantId)} initialDraft={await getPolicyDraft(actor)} />
+      <PoliciesManager
+        initial={await getPublishedPolicies(actor.tenantId)}
+        initialDraft={await getPolicyDraft(actor)}
+      />
     </>
   );
 }

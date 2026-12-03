@@ -321,14 +321,17 @@ it('editar el correo maestro no transfiere acceso, recuperación ni OTP por refe
   const original = await pending('original-owner@example.com', 17);
   await db`UPDATE guests SET email='changed-contact@example.com' WHERE tenant_id=${tenantId} AND email='original-owner@example.com'`;
   const { listEmailReservations } = await import('@/modules/guests/application/email-access');
-  const { recoverEmailCheckout } = await import('@/modules/guests/application/recover-email-checkout');
+  const { recoverEmailCheckout } =
+    await import('@/modules/guests/application/recover-email-checkout');
   const other = await challenge('changed-contact@example.com');
   const otherToken = sessionCookie(await verify('changed-contact@example.com', other.challengeId));
   expect(await listEmailReservations(otherToken)).toEqual([]);
   expect(await recoverEmailCheckout(otherToken, original.reference)).toBeNull();
   const owner = await challenge('original-owner@example.com');
   const ownerToken = sessionCookie(await verify('original-owner@example.com', owner.challengeId));
-  expect((await listEmailReservations(ownerToken)).map((r) => r.reference)).toContain(original.reference);
+  expect((await listEmailReservations(ownerToken)).map((r) => r.reference)).toContain(
+    original.reference,
+  );
   const { requestReservationOtp } = await import('@/modules/guests/application/reservation-otp');
   const before = deliveries.length;
   await requestReservationOtp(original.reference, 'changed-contact@example.com');

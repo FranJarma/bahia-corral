@@ -2,9 +2,9 @@
 
 **Plataforma web de reservas y operación para un complejo turístico en el Dique Cabra Corral, Salta (Argentina).**
 
-> **Estado actual (3/12/2026):** `main` contiene la base de alojamiento, inspeccionada en `40130fd4861855c31d06414277f2344bf4e70222`, con un despliegue Vercel en estado READY. El alcance final ampliado está en planificación: este cambio actualiza documentación y no implementa sus módulos.
+> **Estado actual (3/12/2026):** `main` conserva la base de alojamiento. El [PR #4](https://github.com/FranJarma/bahia-corral/pull/4) implementa la primera entrega del plan (tareas 1–4): migraciones/CI reproducibles, recuperación por correo, datos/ocupantes y políticas versionadas. La revisión y verificación final están en curso; las tareas 5–24 continúan pendientes.
 >
-> **Plan vigente propuesto:** [Diseño y brechas](docs/superpowers/specs/2026-12-03-complete-platform-design.md) · [24 tareas de implementación](docs/superpowers/plans/2026-12-03-complete-platform.md) · [Definiciones pendientes](docs/superpowers/plans/2026-12-03-client-questions.md) · [Memoria y evidencia del proyecto](docs/project-context.md). Los documentos del 2/12 quedan como antecedentes sustituidos.
+> **Plan vigente:** [Diseño y brechas](docs/superpowers/specs/2026-12-03-complete-platform-design.md) · [24 tareas de implementación](docs/superpowers/plans/2026-12-03-complete-platform.md) · [Definiciones pendientes](docs/superpowers/plans/2026-12-03-client-questions.md) · [Memoria y evidencia del proyecto](docs/project-context.md). Los documentos del 2/12 quedan como antecedentes sustituidos.
 
 ## Objetivo
 
@@ -20,7 +20,7 @@ Esta sección resume la base del código inspeccionado. La ampliación del 3/12 
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Sitio público  | Landing, fichas de seis alojamientos, disponibilidad y cotización; catálogo/fotos públicos todavía usan datos fijos                                                          |
 | Checkout       | Una unidad por reserva, bloqueo temporal, pago de seña con Mercado Pago Checkout Pro y confirmación verificada                                                |
-| Mis reservas   | Guest checkout y acceso OTP antiguo; recuperación sin referencia preparada localmente y pendiente de integrar                                                        |
+| Mis reservas   | Guest checkout y OTP; PR #4 agrega recuperación solo por correo, con identidad por reserva                                                        |
 | Administración | Dashboard, calendario, reservas manuales y telefónicas, alojamientos, tarifas, huéspedes, pagos y consultas de eventos                                        |
 | M1 — Cobranzas | Pagos, comprobantes y adaptadores de comunicación/reintegros; saldo, avisos y proveedor requieren las correcciones del plan |
 | M2 — Operación | Estados de limpieza y recepción de alojamientos; faltan asignaciones por trabajador y ocupación unificada cada 10 segundos                                                                 |
@@ -50,7 +50,7 @@ Siguen fuera el constructor visual libre, las páginas/estilos ilimitados, tiend
 | Tests                 | Vitest, PostgreSQL real con Testcontainers y Playwright                                                                                                  |
 | Hosting               | Vercel, con promoción a producción bajo aprobación manual                                                                                                |
 
-La aplicación y sus dependencias base existen. Las integraciones requieren configuración y pruebas por entorno. La ampliación de contenido, servicios, restaurante y pagos no está implementada por este cambio documental.
+La aplicación y sus dependencias base existen. Las integraciones requieren configuración y pruebas por entorno. La ampliación de contenido web, galerías, servicios, restaurante y proveedor Macro continúa en las tareas 5–24. El estado comprobado de la primera entrega se registra en [memoria y evidencia](docs/project-context.md).
 
 ## Organización de código proyectada
 
@@ -86,7 +86,7 @@ Los cuatro módulos marcados como nuevos son parte del plan, no carpetas impleme
 ## Principios y decisiones críticas
 
 - **Una reserva = una unidad física.** La disponibilidad no admite superposiciones, incluidas las reservas creadas manualmente.
-- **Continuidad del checkout, objetivo de la tarea 2:** conservar la cookie HttpOnly y completar la recuperación por correo/OTP sin referencia, rotando el secreto sin extender el plazo. El paquete local del 1/12 debe revisarse e integrarse; no está en `main`. Una coincidencia de correo no otorga acceso por sí sola.
+- **Continuidad del checkout:** PR #4 integra correo/OTP sin referencia, rotando el secreto sin extender el plazo. Una coincidencia de correo no otorga acceso; editar la ficha maestra tampoco transfiere reservas anteriores. Cerrar acceso borra también la cookie de checkout.
 - **Huéspedes:** se reutiliza el contacto por correo normalizado; sin correo, por nombre, apellido y teléfono normalizados. Los duplicados históricos se consolidan sin borrar reservas, pagos ni registros originales.
 - **Un intento web pendiente por huésped:** la creación se serializa en PostgreSQL y rechaza un segundo intento mientras el anterior siga vigente o en conciliación. Los reintentos del mismo checkout son idempotentes.
 - **Checkout de 10 minutos**, con hasta 5 minutos adicionales para verificar un cobro realmente iniciado. Un pago de resultado desconocido se concilia antes de liberar la disponibilidad comprometida.
@@ -115,7 +115,7 @@ Los cuatro módulos marcados como nuevos son parte del plan, no carpetas impleme
 Después de clonar el repositorio, creá el archivo local `.env` a partir de `.env.example` y cargá credenciales de **desarrollo**. Nunca uses credenciales ni datos de producción para pruebas.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

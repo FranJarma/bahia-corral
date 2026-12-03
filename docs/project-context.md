@@ -2,7 +2,7 @@
 
 **Corte:** 3/12/2026. **Repositorio canónico:** FranJarma/bahia-corral.
 **Base funcional inspeccionada:** main, `40130fd4861855c31d06414277f2344bf4e70222`.
-**Estado:** base de alojamiento desplegada; ampliación en planificación. Este documento no declara implementadas las funciones nuevas.
+**Estado:** primera entrega de código en PR #4, rama `feat/foundations-reservations-20261203`: tareas 1–4 implementadas, en cierre de verificación y revisión. Main sigue en la base inspeccionada; las tareas 5–24 continúan pendientes.
 
 ## Leer para continuar
 
@@ -22,7 +22,7 @@ La propuesta comercial final y las últimas decisiones de Francisco prevalecen s
 | Reserva | Una unidad por reserva; web como canal principal; carga manual para excepciones | No reservar varias cabañas dentro del mismo checkout |
 | Confirmación | Pago suficiente confirma automáticamente; OWNER y STAFF pueden confirmar sin cobro con auditoría y deuda | No inventar un pago para justificar una confirmación manual |
 | Checkout | Hold de diez minutos, verificación limitada, rechazo definitivo permite reintento; resultado incierto se concilia | Recuperar el acceso no renueva expires_at |
-| Acceso del huésped | Sin cuenta obligatoria; correo + OTP sin exigir referencia; cuenta/Google opcionales | Main todavía conserva el flujo antiguo con referencia |
+| Acceso del huésped | Sin cuenta obligatoria; correo + OTP sin exigir referencia; cuenta/Google opcionales | PR #4 integra correo sin referencia; main no se modificó |
 | Datos | Documento, domicilio, nacionalidad, provincia, país; acompañantes y padrón de efectivamente alojados | Una reserva futura no implica check-in |
 | Niños | Desde cuatro años pagan; menores de cuatro no pagan y sí ocupan capacidad | Separar ocupación física de tarifaria |
 | Políticas | Paso antes del pago, checkbox desmarcado, evidencia de versión y aceptación en servidor | terms_version='v1' no prueba consentimiento |
@@ -64,16 +64,16 @@ Referencias al mismo commit base para que el diagnóstico sea reproducible.
 
 No se observan rutas/tablas de site-content, restaurant-menu, service-bookings, promociones ni exportaciones en el árbol completo de main. No asignar porcentajes de avance a partir del número histórico de tareas.
 
-## Trabajo local que no está integrado
+## Paquete de recuperación integrado en PR #4
 
-La carpeta local recovery-review-20261201 contiene una propuesta de recuperación por correo y 19 archivos de código/migración, incluyendo:
+El paquete local recovery-review-20261201 fue revisado e integrado conservando los arreglos posteriores de main. Sus archivos de origen incluían:
 - drizzle/0006-guest-email-access.sql.
 - guests/application/email-access.ts y recover-email-checkout.ts.
 - Rutas recover/logout/OTP y formulario Mis reservas.
 - tests/integration/email-recovery.test.ts y tests/e2e/email-recovery.spec.ts.
 - docs/email-reservation-recovery.md.
 
-El paquete se preparó sobre 10d52ba8975b3903a46519037de16a67c131006e. Main ahora es el merge 40130fd. Revisar diff/integridad y migración antes de incorporar, sin sobreescribir arreglos posteriores ni anunciarlo como ya publicado. Si el paquete no está disponible al ejecutar, reconstruir el cambio desde su diseño/contrato y probarlo; no inventar un cherry-pick inexistente.
+El paquete se preparó sobre 10d52ba8975b3903a46519037de16a67c131006e y se comparó con main 40130fd. No se hizo un cherry-pick: se incorporaron las fuentes compatibles y se verificaron con pruebas nuevas y regresiones en CI. Continúa pendiente de integrar el PR en main.
 
 Contrato documentado del paquete: OTP de seis dígitos, cinco minutos, tres intentos; cinco envíos/h por correo y treinta segundos entre reenvíos; sesión correo/tenant de 24 h revocable; recuperar checkout rota secreto y conserva vencimiento. El control por cliente usa hash y proxy confiable. Validar estos límites en la tarea de integración, no asumirlos aprobados por una ejecución anterior.
 
@@ -87,7 +87,7 @@ Contrato documentado del paquete: OTP de seis dígitos, cinco minutos, tres inte
 - Vercel: proyecto bahia-corral, Node 22, región gru1; deployment de main dpl_EkCVh2DevTj7F9mFGgtbknKmp5rW en READY, asociado al mismo commit base y alias bahia-corral.vercel.app.
 - La protección de acceso de Vercel puede requerir habilitar al cliente para revisar la Preview; no desactivarla indiscriminadamente.
 
-Esta planificación no instaló dependencias, ejecutó migraciones, corrió una nueva suite ni publicó comportamiento nuevo. Las copias locales disponibles son parciales y no contienen un checkout Git completo.
+Ese diagnóstico corresponde al momento de planificación. La ejecución posterior y sus evidencias se registran a continuación.
 
 ## Macro: respuesta a la consulta del 3/12
 
@@ -107,3 +107,31 @@ Priorizar el sandbox del producto elegido; no simular una integración bancaria 
 3. Ejecutar una entrega comprobable por vez, con commit y pruebas del mismo commit.
 4. Actualizar esta memoria al cerrar una tarea: evidencia, configuración pendiente y siguiente dependencia.
 5. Marcar una capacidad como lista solo con persistencia, permisos, casos inválidos y pruebas externas que corresponda; separar código listo de servicio externo habilitado.
+
+## Primera entrega: tareas 1–4
+
+PR: https://github.com/FranJarma/bahia-corral/pull/4. Estado de código tras la pasada de correcciones: `82fca187da75e61b77430df1f9b7cb1ffaebc4ae`. No se promovió a producción ni se cambió main.
+
+- Migrador descubre SQL, registra checksum, conserva archivos aplicados, revierte archivos fallidos y serializa ejecuciones. CI usa npm ci, comprobaciones sin mutaciones y permisos de lectura. SQL se normaliza a LF para coherencia Windows/Linux.
+- Acceso por correo + OTP sin referencia, sesión revocable y recuperación que rota el token sin ampliar el hold. La identidad de acceso se conserva por reserva; editar el correo maestro no transfiere históricos. Históricos sin correo capturado por estadía requieren asistencia.
+- Titular completo con documento textual, domicilio y procedencia; snapshots por estadía. Padrón independiente del titular, sin cuenta/correo obligatorios de acompañantes; revisión optimista para dos operadores y validación frente a cambios de cantidad de personas.
+- Políticas publicadas como versiones inmutables, borrador privado persistente y control de publicación. Paso obligatorio Estadía → Datos → Políticas → Pago, con aceptación vinculada al checkout que muestra cada pestaña. La comprobación ocurre en servidor antes de iniciar el cobro.
+- Migraciones aplicadas: 0006–0009. La 0009 es aditiva y completa las correcciones de revisión. Los números reservados para tareas futuras se desplazaron en el plan; no se renombraron SQL aplicados.
+
+### Evidencia
+
+El [registro de ejecución](implementation/2026-12-03-foundations-progress.md) documenta RED→GREEN por tarea, revisión externa y decisiones. Run 154 verificó tareas 1–3: 55 unitarias, 74 integración, 38 navegador, lint/formato/tipos/build. Run 158 verificó inicialmente 81 integración y 41 navegador. Run 162 reprodujo una entrada antes de hidratar el editor; run 164 reprodujo siete casos de integración y tres de navegador señalados en revisión. Run 166 verifica 42/42 de navegador y 87/88 integración; el único caso pendiente es la observación de locks, corregida sin relajar su aserción. La suite completa del siguiente commit sigue pendiente; no atribuirle los resultados de commits anteriores.
+
+La ejecución local está bloqueada: la preparación del sandbox de Windows rechaza la ruta file:///workspace. Se trabaja por el conector GitHub con commits atómicos y verificaciones de Actions; no se ejecutó fuera del sandbox.
+
+### Preview y dependencias
+
+- Rama Neon `pr4-foundations-20261203`, base `bahia_corral_pr4`, separadas de los entornos compartidos y de producción. Nueve SQL aplicados transaccionalmente desde las fuentes del commit y registrados con SHA-256 compatible con el runner. Seis alojamientos/tarifas del seed; cero huéspedes y reservas. Se reutiliza solo la cuenta administrativa ya existente en Preview, sin copiar sesiones ni datos de huéspedes.
+- Variables Vercel limitadas a esta rama. Credenciales de cobro vacías: no se habilitaron operaciones reales ni fixtures de pago/email en Vercel.
+- URL de rama: https://bahia-corral-git-feat-foundations-rese-401bd1-franjarmaprojects.vercel.app. Despliegue aislado dpl_3WxTJE3qn3h5PwgtQzBvje12B59p en READY para 82fca187. No se acredita su funcionamiento HTTP por el bloqueo de autenticación.
+- Vercel rechazó el enlace temporal creado por su herramienta de lectura, con `deployment_authentication_required` y redirección SSO. La terminal no permite el fallback CLI. Se conserva la protección; el propietario debe revisar con su sesión cuando el despliegue esté listo.
+- Resend sigue sin variables de envío ni remitente verificado. La pregunta por la cuenta quedó pendiente de Francisco; no pedir API keys por el chat.
+- No se publicaron textos legales reales. El administrador debe cargar y publicar las políticas aprobadas antes de habilitar nuevas reservas en esa base.
+- Macro corresponde a tareas 12–13; el producto continúa por confirmar. Esta entrega no acredita integración bancaria.
+
+Siguiente entrega prevista: tarea 5 (archivos públicos/privados), tarea 6 (galerías/alojamientos), seguida de promociones, catálogo y agendas. Mantener el alcance completo de 24 tareas y las preguntas del cliente como referencia.

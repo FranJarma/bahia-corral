@@ -287,18 +287,29 @@ it('conserva las condiciones aceptadas al modificar una reserva confirmada', asy
 });
 
 it('guarda y reabre un borrador privado sin perder cambios de otro editor', async () => {
-  const { getPolicyDraft, savePolicyDraft } = await import('@/modules/policies/application/manage-policies');
-  const { getPublishedPolicies, getPolicyVersion } = await import('@/modules/policies/application/get-policies');
+  const { getPolicyDraft, savePolicyDraft } =
+    await import('@/modules/policies/application/manage-policies');
+  const { getPublishedPolicies, getPolicyVersion } =
+    await import('@/modules/policies/application/get-policies');
   const published = await getPublishedPolicies(tenantId);
-  const draft = await savePolicyDraft(actor(), { text: 'Borrador privado incompleto',
-    expectedRevision: null, expectedPublishedVersionId: published!.id });
+  const draft = await savePolicyDraft(actor(), {
+    text: 'Borrador privado incompleto',
+    expectedRevision: null,
+    expectedPublishedVersionId: published!.id,
+  });
   expect((await getPolicyDraft(actor()))?.text).toBe('Borrador privado incompleto');
   expect((await getPublishedPolicies(tenantId))?.id).toBe(published!.id);
-  await expect(savePolicyDraft(actor(), { text: 'Segundo editor', expectedRevision: null,
-    expectedPublishedVersionId: published!.id })).rejects.toMatchObject({ code: 'POLICY_DRAFT_CONFLICT' });
+  await expect(
+    savePolicyDraft(actor(), {
+      text: 'Segundo editor',
+      expectedRevision: null,
+      expectedPublishedVersionId: published!.id,
+    }),
+  ).rejects.toMatchObject({ code: 'POLICY_DRAFT_CONFLICT' });
   expect((await getPolicyDraft(actor()))?.revision).toBe(draft.revision);
   await expect(getPolicyDraft({ ...actor(), role: 'STAFF' })).rejects.toThrow();
-  const [other] = await db`INSERT INTO tenants(slug,name) VALUES('draft-other','Otro') RETURNING id`;
+  const [other] =
+    await db`INSERT INTO tenants(slug,name) VALUES('draft-other','Otro') RETURNING id`;
   expect(await getPolicyDraft({ ...actor(), tenantId: other.id })).toBeNull();
   expect(await getPolicyVersion(other.id, published!.id)).toBeNull();
 });

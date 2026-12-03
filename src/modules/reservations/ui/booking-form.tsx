@@ -804,7 +804,8 @@ export function BookingForm({
           )}
           {!recoveryRequired && step === 'POLICIES' && (
             <PoliciesStep
-                  checkoutToken={hold!.checkoutToken}
+              key={hold!.checkoutToken}
+              checkoutToken={hold!.checkoutToken}
               disabled={busy || restoring || expired || paymentInProgress}
               onReadyChange={setPolicyReady}
               onAccepted={() => setStep('PAYMENT')}

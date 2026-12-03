@@ -72,14 +72,21 @@ export async function saveReservationOccupants(
   const occupants = z.array(occupantInputSchema).max(50).parse(raw);
   const ctx = { tenantId: actor.tenantId, actorId: actor.userId, actorType: 'USER' as const };
   return runTenantTx(ctx, async (tx) => {
-    const [reservation] = resultRows<{ adults: number; child_ages: number[]; occupants_revision: number }>(
+    const [reservation] = resultRows<{
+      adults: number;
+      child_ages: number[];
+      occupants_revision: number;
+    }>(
       await tx.execute(sql`SELECT adults,child_ages,occupants_revision FROM reservations
         WHERE tenant_id=${actor.tenantId} AND id=${reservationId} FOR UPDATE`),
     );
     if (!reservation)
       throw new DomainError('RESERVATION_NOT_AVAILABLE', 'La reserva no está disponible.', 404);
     if (reservation.occupants_revision !== expectedRevision)
-      throw new DomainError('OCCUPANTS_CONFLICT', 'Otra persona modificó la estadía. Conservá tus cambios y revisá el padrón actualizado antes de guardar.');
+      throw new DomainError(
+        'OCCUPANTS_CONFLICT',
+        'Otra persona modificó la estadía. Conservá tus cambios y revisá el padrón actualizado antes de guardar.',
+      );
     if (
       occupants.filter((person) => person.kind === 'ADULT').length > reservation.adults ||
       occupants.filter((person) => person.kind === 'CHILD').length >
@@ -103,7 +110,9 @@ export async function saveReservationOccupants(
         VALUES(${actor.tenantId},${reservationId},${position},${person.kind},${person.role},
           ${JSON.stringify({ ...snapshot, phone: snapshot.phone || null, email: snapshot.email || null })}::jsonb,${actor.userId})`);
     }
-    await tx.execute(sql`UPDATE reservations SET occupants_revision=occupants_revision+1 WHERE tenant_id=${actor.tenantId} AND id=${reservationId}`);
+    await tx.execute(
+      sql`UPDATE reservations SET occupants_revision=occupants_revision+1 WHERE tenant_id=${actor.tenantId} AND id=${reservationId}`,
+    );
     await appendAuditEvent(tx, {
       ...ctx,
       entity: 'reservation',

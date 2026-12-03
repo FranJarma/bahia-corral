@@ -47,9 +47,16 @@ export async function modifyReservation(ctx: TenantContext, input: ReservationCh
     );
     if (!current || !['CONFIRMED', 'IN_STAY'].includes(current.status))
       throw new Error('Solo se modifican reservas confirmadas o en estadía');
-    const [occupied] = resultRows<{ adults: number; children: number }>(await tx.execute(sql`SELECT count(*) FILTER(WHERE kind='ADULT')::int AS adults,count(*) FILTER(WHERE kind='CHILD')::int AS children FROM reservation_occupants WHERE tenant_id=${ctx.tenantId} AND reservation_id=${input.reservationId}`));
+    const [occupied] = resultRows<{ adults: number; children: number }>(
+      await tx.execute(
+        sql`SELECT count(*) FILTER(WHERE kind='ADULT')::int AS adults,count(*) FILTER(WHERE kind='CHILD')::int AS children FROM reservation_occupants WHERE tenant_id=${ctx.tenantId} AND reservation_id=${input.reservationId}`,
+      ),
+    );
     if (occupied.adults > input.adults || occupied.children > input.childAges.length)
-      throw new DomainError('GUEST_CAPACITY_EXCEEDED', 'Revisá los huéspedes registrados antes de reducir la cantidad de personas de la reserva.');
+      throw new DomainError(
+        'GUEST_CAPACITY_EXCEEDED',
+        'Revisá los huéspedes registrados antes de reducir la cantidad de personas de la reserva.',
+      );
     const newQuoteId = randomUUID();
     await tx.execute(sql`INSERT INTO stay_quotes(id,tenant_id,unit_id,checkin,checkout,adults,child_ages,nights,amount_cents,deposit_cents,currency,terms_version,policy_version_id)
       VALUES (${newQuoteId},${ctx.tenantId},${input.unitId},${input.checkin}::date,${input.checkout}::date,${input.adults},${sql.param(input.childAges)}::integer[],${JSON.stringify(nextQuote.nights)}::jsonb,${nextQuote.totalCents},${nextQuote.depositCents},'ARS',${current.terms_version},${current.policy_version_id})`);

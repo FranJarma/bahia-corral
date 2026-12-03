@@ -23,11 +23,12 @@ export function PoliciesStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    setData(null);
-    setChecked(false);
-    setError('');
     const controller = new AbortController();
-    fetch('/api/public/checkout/consent', { headers: { 'x-bahia-checkout-token': checkoutToken }, signal: controller.signal, cache: 'no-store' })
+    fetch('/api/public/checkout/consent', {
+      headers: { 'x-bahia-checkout-token': checkoutToken },
+      signal: controller.signal,
+      cache: 'no-store',
+    })
       .then(async (response) => {
         const result = (await response.json()) as PolicyData & { error?: string };
         if (!response.ok) throw new Error(result.error ?? 'No se pudieron cargar las políticas.');

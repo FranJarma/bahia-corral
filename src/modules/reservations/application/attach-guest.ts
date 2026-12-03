@@ -43,12 +43,16 @@ export async function attachGuestToHold(
     // La identidad se bloquea antes del hold para serializar intentos del mismo contacto.
     const guestId = await resolveGuest(tx, ctx.tenantId, contact);
     // Para reintentos existentes, todos los casos de uso toman reserva y después hold.
-    const [initialHold] = resultRows<{ reservation_id: string | null }>(await tx.execute(sql`
-      SELECT reservation_id FROM reservation_holds WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`));
+    const [initialHold] = resultRows<{ reservation_id: string | null }>(
+      await tx.execute(sql`
+      SELECT reservation_id FROM reservation_holds WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`),
+    );
     const [existing] = initialHold?.reservation_id
-      ? resultRows<{ id: string; reference: string; guest_id: string; status: string }>(await tx.execute(sql`
+      ? resultRows<{ id: string; reference: string; guest_id: string; status: string }>(
+          await tx.execute(sql`
           SELECT id,reference,guest_id,status FROM reservations
-          WHERE tenant_id=${ctx.tenantId} AND id=${initialHold.reservation_id} FOR UPDATE`))
+          WHERE tenant_id=${ctx.tenantId} AND id=${initialHold.reservation_id} FOR UPDATE`),
+        )
       : [];
     const current = resultRows<{
       unit_id: string;
@@ -73,7 +77,12 @@ export async function attachGuestToHold(
     )
       throw new Error('El bloqueo ya no está disponible');
     if (hold.reservation_id) {
-      if (!existing || existing.id !== hold.reservation_id || existing.status !== 'PENDING_CONFIRMATION' || existing.guest_id !== guestId)
+      if (
+        !existing ||
+        existing.id !== hold.reservation_id ||
+        existing.status !== 'PENDING_CONFIRMATION' ||
+        existing.guest_id !== guestId
+      )
         throw new Error('El checkout ya no está disponible');
       await tx.execute(sql`UPDATE reservations SET guest_snapshot=${JSON.stringify(snapshot)}::jsonb
         WHERE tenant_id=${ctx.tenantId} AND id=${existing.id}`);

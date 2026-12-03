@@ -12,4 +12,9 @@ export function matchesPolicyVersion(expected: string | null, accepted: string |
   return Boolean(expected && expected === accepted);
 }
 
-export type PolicyDraft = { text: string; revision: number; basedOnVersionId: string | null; updatedAt: string };
+export type PolicyDraft = {
+  text: string;
+  revision: number;
+  basedOnVersionId: string | null;
+  updatedAt: string;
+};
