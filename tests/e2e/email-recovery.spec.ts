@@ -100,6 +100,9 @@ for (const width of [1280, 390]) {
       await expect(page.getByLabel(/^Referencia de reserva/)).toHaveCount(0);
       await page.getByRole('button', { name: 'Cerrar acceso', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Recibir código', exact: true })).toBeVisible();
+      expect((await (await page.request.get('/api/public/checkout/session')).json()).checkout).toBeNull();
+      await page.goto('/reservar');
+      await expect(page.getByRole('heading', { name: 'Elegí cómo pagar', exact: true })).toHaveCount(0);
     },
   );
   test(

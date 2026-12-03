@@ -68,6 +68,43 @@ for (const width of [1280, 390]) {
     },
   );
 }
+
+test('aceptar en una pestaña no registra consentimiento en el checkout de otra', async ({ page, context, baseURL }) => {
+  await context.setExtraHTTPHeaders({ Origin: baseURL! });
+  await page.goto('/reservar?alojamiento=cabana-3&checkin=2039-08-01&checkout=2039-08-02');
+  await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
+  await page.getByLabel(/^Nombre/).fill('Persona');
+  await page.getByLabel(/^Apellido/).fill('Primera pestaña');
+  await page.getByLabel(/^Correo electrónico/).fill('tab-a-' + randomUUID() + '@example.com');
+  await page.getByLabel(/^Teléfono/).fill('3870000000');
+  await fillGuestPersonalData(page);
+  await page.getByRole('button', { name: 'Continuar a políticas', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Políticas de tu reserva', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Leí y acepto las políticas/ })).toBeVisible();
+  const first = (await (await page.request.get('/api/public/checkout/session')).json()).checkout;
+  const other = await context.newPage();
+  await context.clearCookies({ name: 'bahia_checkout' });
+  await other.goto('/reservar?alojamiento=cabana-3&checkin=2039-08-03&checkout=2039-08-04');
+  await other.getByRole('button', { name: 'Continuar', exact: true }).first().click();
+  await other.getByLabel(/^Nombre/).fill('Persona');
+  await other.getByLabel(/^Apellido/).fill('Segunda pestaña');
+  await other.getByLabel(/^Correo electrónico/).fill('tab-b-' + randomUUID() + '@example.com');
+  await other.getByLabel(/^Teléfono/).fill('3870000000');
+  await fillGuestPersonalData(other);
+  await other.getByRole('button', { name: 'Continuar a políticas', exact: true }).first().click();
+  await expect(other.getByRole('heading', { name: 'Políticas de tu reserva', exact: true })).toBeVisible();
+  const second = (await (await other.request.get('/api/public/checkout/session')).json()).checkout;
+  expect(first.reservationId).not.toBe(second.reservationId);
+  await page.getByRole('checkbox', { name: /Leí y acepto las políticas/ }).check();
+  await page.getByRole('button', { name: 'Continuar al pago', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Elegí cómo pagar', exact: true })).toBeVisible();
+  const firstSession = await page.request.get('/api/public/checkout/consent?checkoutToken=' + first.checkoutToken);
+  expect((await firstSession.json()).accepted).toBe(true);
+  const secondSession = await other.request.get('/api/public/checkout/consent?checkoutToken=' + second.checkoutToken);
+  expect((await secondSession.json()).accepted).toBe(false);
+  await other.close();
+});
+
 test('publica políticas desde administración y conserva las restricciones de acceso', async ({
   page,
   baseURL,

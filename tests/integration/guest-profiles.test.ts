@@ -208,3 +208,63 @@ it('aplica permisos y aislamiento por tenant al padrón de una reserva', async (
   ).rejects.toThrow();
   expect((await getReservationOccupants(actor(), reservation.reservationId)).occupants).toEqual([]);
 });
+
+it('dos editores no pierden cambios del padrón por guardar una revisión anterior', async () => {
+  const reservation = await reserve('concurrent-occupants@example.com');
+  const { getReservationOccupants, saveReservationOccupants } =
+    await import('@/modules/guests/application/reservation-occupants');
+  const first = await getReservationOccupants(actor(), reservation.reservationId);
+  const second = await getReservationOccupants(actor(), reservation.reservationId);
+  expect(first.revision).toBe(0);
+  const person = (name: string) => ({ kind: 'ADULT', role: 'COMPANION',
+    profile: { firstName: name, lastName: 'Prueba' } });
+  await saveReservationOccupants(actor(), reservation.reservationId, [person('Primera')], first.revision);
+  await expect(saveReservationOccupants(actor(), reservation.reservationId,
+    [person('Segunda')], second.revision)).rejects.toMatchObject({ code: 'OCCUPANTS_CONFLICT' });
+  const saved = await getReservationOccupants(actor(), reservation.reservationId);
+  expect(saved.revision).toBe(1);
+  expect(saved.occupants[0].profile.firstName).toBe('Primera');
+});
+it('no reduce la reserva por debajo de las personas efectivamente registradas', async () => {
+  const reservation = await reserve('reduce-occupants@example.com');
+  const { saveReservationOccupants } = await import('@/modules/guests/application/reservation-occupants');
+  const person = { kind: 'ADULT', role: 'COMPANION', profile: { firstName: 'Persona', lastName: 'Prueba' } };
+  await saveReservationOccupants(actor(), reservation.reservationId, [person, person], 0);
+  const { confirmReservation } = await import('@/modules/reservations/application/confirm-reservation');
+  await confirmReservation(ctx(), { reservationId: reservation.reservationId,
+    exceptional: { role: 'OWNER', reason: 'Prueba sin cobro' } });
+  const { modifyReservation } = await import('@/modules/reservations/application/modify-reservation');
+  const [original] = await db`SELECT checkin::text,checkout::text,quote_id FROM reservations WHERE id=${reservation.reservationId}`;
+  await expect(modifyReservation(ctx(), { reservationId: reservation.reservationId, unitId,
+    checkin: original.checkin, checkout: original.checkout, adults: 1, childAges: [3],
+    reason: 'Reducción incompatible de prueba' })).rejects.toMatchObject({ code: 'GUEST_CAPACITY_EXCEEDED' });
+  const [current] = await db`SELECT adults,quote_id FROM reservations WHERE id=${reservation.reservationId}`;
+  expect(current).toMatchObject({ adults: 2, quote_id: original.quote_id });
+});
+it('el reintento de datos espera la reserva sin bloquear primero su hold', async () => {
+  const reservation = await reserve('lock-order@example.com');
+  let attach: Promise<unknown> | undefined;
+  let holdWasAvailable = false;
+  try {
+    await db.begin(async (tx) => {
+      await tx`SELECT id FROM reservations WHERE id=${reservation.reservationId} FOR UPDATE`;
+      attach = attachGuestToHold(ctx(), { holdId: reservation.holdId,
+        checkoutToken: reservation.checkoutToken, origin: 'WEB',
+        contact: { ...profile, email: 'lock-order@example.com' } });
+      let waiting = false;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const [row] = await tx`SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event_type='Lock' AND query ILIKE '%reservations%') AS waiting`;
+        if (row.waiting) { waiting = true; break; }
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      expect(waiting).toBe(true);
+      await tx`SELECT id FROM reservation_holds WHERE id=${reservation.holdId} FOR UPDATE NOWAIT`;
+      holdWasAvailable = true;
+    });
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === '55P03')) throw error;
+  } finally {
+    await attach;
+  }
+  expect(holdWasAvailable).toBe(true);
+});

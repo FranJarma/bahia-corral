@@ -316,3 +316,29 @@ it('conserva el correo verificado si falla la recuperación posterior del checko
     await db`GRANT SELECT ON reservations TO email_runtime`;
   }
 });
+
+it('editar el correo maestro no transfiere acceso, recuperación ni OTP por referencia', async () => {
+  const original = await pending('original-owner@example.com', 17);
+  await db`UPDATE guests SET email='changed-contact@example.com' WHERE tenant_id=${tenantId} AND email='original-owner@example.com'`;
+  const { listEmailReservations } = await import('@/modules/guests/application/email-access');
+  const { recoverEmailCheckout } = await import('@/modules/guests/application/recover-email-checkout');
+  const other = await challenge('changed-contact@example.com');
+  const otherToken = sessionCookie(await verify('changed-contact@example.com', other.challengeId));
+  expect(await listEmailReservations(otherToken)).toEqual([]);
+  expect(await recoverEmailCheckout(otherToken, original.reference)).toBeNull();
+  const owner = await challenge('original-owner@example.com');
+  const ownerToken = sessionCookie(await verify('original-owner@example.com', owner.challengeId));
+  expect((await listEmailReservations(ownerToken)).map((r) => r.reference)).toContain(original.reference);
+  const { requestReservationOtp } = await import('@/modules/guests/application/reservation-otp');
+  const before = deliveries.length;
+  await requestReservationOtp(original.reference, 'changed-contact@example.com');
+  expect(deliveries).toHaveLength(before);
+  await requestReservationOtp(original.reference, 'original-owner@example.com');
+  expect(deliveries).toHaveLength(before + 1);
+});
+it('cerrar acceso también expira la cookie del checkout con su ruta original', async () => {
+  const { POST: logout } = await import('@/app/api/public/guest/logout/route');
+  const response = await logout(req('/api/public/guest/logout', {}));
+  const cookies = response.headers.get('set-cookie') ?? '';
+  expect(cookies).toMatch(/bahia_checkout=;[^,]*Path=\/api\/public\/checkout[^,]*Max-Age=0/i);
+});

@@ -108,3 +108,12 @@ describe('migraciones verificables y transaccionales', () => {
     expect(await db`SELECT id FROM migration_probe`).toEqual([{ id: 1 }]);
   });
 });
+
+it('conserva el checksum entre checkouts LF y CRLF del mismo SQL', async () => {
+  const source = probeSql + '\nSELECT 1;\n';
+  const { extraPath, run, db } = await fixture(source);
+  expect(await run()).toBe(0);
+  writeFileSync(extraPath, source.replace(/\n/g, '\r\n'));
+  expect(await run()).toBe(0);
+  expect(await db`SELECT id FROM migration_probe`).toEqual([{ id: 1 }]);
+});
