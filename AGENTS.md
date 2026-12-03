@@ -10,7 +10,7 @@ El alcance vigente incluye contenido web con estructura fija y versionado, galer
 
 ## 1. Objetivo y alcance
 
-- Conservar la base implementada **Base + M1 + M2** y planificar su ampliación funcional del 3/12 en el mismo monolito modular Next.js. Las 36 tareas corresponden al plan histórico; la ampliación tiene un plan revisable de 24 tareas pendientes.
+- Conservar la base implementada **Base + M1 + M2** y planificar su ampliación funcional del 3/12 en el mismo monolito modular Next.js. Las 36 tareas corresponden al plan histórico; la ampliación tiene un plan revisable de 24 tareas: la primera entrega (1–4) está implementada y probada en el PR #4; las tareas 5–24 siguen pendientes.
 - Entregar primero una Preview funcional en Vercel y después un MVP operable tras las pruebas y controles de producción.
 - El editor del sitio permite cambios sin desarrollador, con campos/secciones definidos y Figma aprobado. Tarifas/capacidades/servicios/disponibilidad provienen de módulos operativos; políticas mantienen su versión y evidencia de aceptación. No crear un constructor visual libre, páginas ilimitadas o edición de código/estilos arbitrarios.
 - Eventos incluye presupuesto/condiciones/estados, señas/pagos/saldos y bloqueos compatibles con servicios/alojamientos; no contratación o cobro público automático. Restaurante se gestiona por turnos/cupos, no mesas físicas, comandas/POS o stock. No agregar billing SaaS, MFA, Redis, WebSockets o integraciones ajenas por anticipación.
@@ -64,7 +64,7 @@ El alcance vigente incluye contenido web con estructura fija y versionado, galer
 
 - Neon PostgreSQL + Drizzle. Toda operación sobre datos del complejo debe tener contexto `tenant_id` fiable y aplicar RLS, junto con autorización del caso de uso.
 - `PLATFORM_ADMIN` es global; `OWNER`, `STAFF`, `CLEANING` usan Membership por tenant; huésped no es Membership.
-- Sesiones administrativas de 30 días fijos; Better Auth sin MFA en el MVP. Invitación obligatoria para el personal. El plan integra acceso huésped por correo/OTP sin referencia; cuenta/Google son opcionales para huéspedes, nunca autoasignan Membership ni cambian el login del equipo.
+- Sesiones administrativas de 30 días fijos; Better Auth sin MFA en el MVP. Invitación obligatoria para el personal. El PR #4 integra acceso huésped por correo/OTP sin referencia; editar la ficha maestra no transfiere reservas anteriores.  cuenta/Google son opcionales para huéspedes, nunca autoasignan Membership ni cambian el login del equipo.
 - Una reserva ocupa una sola unidad física. Las transacciones y restricciones de PostgreSQL deben impedir dobles asignaciones con rangos solapados.
 - Hold temporal de 10 min y extensión limitada para pago efectivamente iniciado. Nunca liberar una asignación confirmada por expiración de un hold.
 - Dinero exacto (centavos enteros, no `float`); snapshots históricos de precio/promoción/condiciones; tarifas válidas, ocupación física separada de ocupación tarifaria. Desactivar servicios conserva historial y editar precios no revaloriza reservas aceptadas.

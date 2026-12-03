@@ -8,7 +8,7 @@
 **Spec:** [Diseño vigente](../specs/2026-12-03-complete-platform-design.md).
 **Context:** [Estado y decisiones del proyecto](../../project-context.md).
 **Baseline:** main en `40130fd4861855c31d06414277f2344bf4e70222`, inspeccionado el 3/12/2026.
-**Status:** propuesta revisable, 24 tareas pendientes. No se ejecutaron tareas de producto al escribir este plan.
+**Status:** primera entrega (tareas 1–4) implementada y verificada en PR #4, commit 5320cc2, run 168 (185/185 pruebas y controles de calidad). Tareas 5–24 pendientes. Resend, políticas reales y revisión HTTP de Preview continúan como dependencias; este estado no acredita habilitación productiva.
 
 ## Global Constraints
 
@@ -76,17 +76,17 @@ No esperar Macro para trabajar tareas independientes. Tampoco dar por validado e
 **Interfaces:** Mantener DATABASE_MIGRATION_URL y db:migrate. Añadir registro de migraciones con nombre/checksum aplicado y ejecución transaccional; el runtime no obtiene permisos migradores.
 **Depends on:** ninguna.
 
-- [ ] **Step 1 — RED / caso observable:** Preparar PostgreSQL descartable: aplicar 0001–0005 dos veces sin duplicar datos; hacer fallar una migración de prueba y comprobar rollback/ausencia en el registro; rechazar checksum alterado de una migración aplicada.
+- [x] **Step 1 — RED / caso observable:** Preparar PostgreSQL descartable: aplicar 0001–0005 dos veces sin duplicar datos; hacer fallar una migración de prueba y comprobar rollback/ausencia en el registro; rechazar checksum alterado de una migración aplicada.
 
 ```ts
 expect(secondRun.applied).toEqual([]); expect(failedMigration.wasRecorded).toBe(false);
 ```
 
-- [ ] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/migration-runner.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
-- [ ] **Step 3 — Datos y regla de negocio:** Registrar la base idempotente existente de manera verificable, bloquear ejecuciones concurrentes del migrador y no volver a aplicar SQL nuevo ya registrado. Mantener archivos aplicados inmutables. Reservar numeración después de conciliar el 0006 local.
-- [ ] **Step 4 — Integración y experiencia:** Cambiar CI a npm ci y comprobaciones sin lint:fix/format ni git push; permisos contents:read. Cubrir PR, main y ramas funcionales; conservar PostgreSQL/E2E de prueba y validar sobre el mismo commit. No instalar ni desplegar desde esta documentación.
-- [ ] **Step 5 — Verificar la entrega:** npm run check; npm run test:integration; revisar ejecución CI y que no deje cambios automáticos en fuentes. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
-- [ ] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
+- [x] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/migration-runner.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
+- [x] **Step 3 — Datos y regla de negocio:** Registrar la base idempotente existente de manera verificable, bloquear ejecuciones concurrentes del migrador y no volver a aplicar SQL nuevo ya registrado. Mantener archivos aplicados inmutables. Reservar numeración después de conciliar el 0006 local.
+- [x] **Step 4 — Integración y experiencia:** Cambiar CI a npm ci y comprobaciones sin lint:fix/format ni git push; permisos contents:read. Cubrir PR, main y ramas funcionales; conservar PostgreSQL/E2E de prueba y validar sobre el mismo commit. No instalar ni desplegar desde esta documentación.
+- [x] **Step 5 — Verificar la entrega:** npm run check; npm run test:integration; revisar ejecución CI y que no deje cambios automáticos en fuentes. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
+- [x] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
 
 ## Task 2: Recuperación de reservas solo por correo
 
@@ -98,17 +98,17 @@ expect(secondRun.applied).toEqual([]); expect(failedMigration.wasRecorded).toBe(
 **Interfaces:** Revisar el paquete recovery-review-20261201 antes de importar. requestEmailOtp(email,intent), verifyEmailOtp(email,challengeId,code), getVerifiedGuestEmail(token), recoverEmailCheckout(token) y cierre revocable; mantener endpoints antiguos compatibles.
 **Depends on:** Task 1.
 
-- [ ] **Step 1 — RED / caso observable:** Correo sin referencia, OTP de 6 dígitos/5 minutos/3 intentos, reenvío 30 s y 5/h por correo, sesión 24 h tenant/correo, logout y ausencia de enumeración. Recuperar checkout rota secreto sin ampliar expires_at ni abrir otra reserva.
+- [x] **Step 1 — RED / caso observable:** Correo sin referencia, OTP de 6 dígitos/5 minutos/3 intentos, reenvío 30 s y 5/h por correo, sesión 24 h tenant/correo, logout y ausencia de enumeración. Recuperar checkout rota secreto sin ampliar expires_at ni abrir otra reserva.
 
 ```ts
 expect(recovered.expiresAt).toBe(original.expiresAt); expect(oldTokenHasAccess).toBe(false);
 ```
 
-- [ ] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/email-recovery.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
-- [ ] **Step 3 — Datos y regla de negocio:** Comparar los 19 archivos locales con el commit base y revisar la migración completa, incluido RLS/grants. Integrar cambios compatibles sin sobreescribir contador/expiración ni arreglos posteriores. Si no está disponible el paquete, reconstruir desde el contrato/documento recuperado; no afirmar un cherry-pick inexistente.
-- [ ] **Step 4 — Integración y experiencia:** Mostrar correo → código → reservas propias; preservar sesión verificada si falla la recuperación posterior. Mantener el hold original y el mensaje de vencimiento; nunca activar el fixture de email fuera de CI.
-- [ ] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/email-recovery.spec.ts; npm run test:unit; migrar dos veces la base descartable. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
-- [ ] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
+- [x] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/email-recovery.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
+- [x] **Step 3 — Datos y regla de negocio:** Comparar los 19 archivos locales con el commit base y revisar la migración completa, incluido RLS/grants. Integrar cambios compatibles sin sobreescribir contador/expiración ni arreglos posteriores. Si no está disponible el paquete, reconstruir desde el contrato/documento recuperado; no afirmar un cherry-pick inexistente.
+- [x] **Step 4 — Integración y experiencia:** Mostrar correo → código → reservas propias; preservar sesión verificada si falla la recuperación posterior. Mantener el hold original y el mensaje de vencimiento; nunca activar el fixture de email fuera de CI.
+- [x] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/email-recovery.spec.ts; npm run test:unit; migrar dos veces la base descartable. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
+- [x] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
 
 ## Task 3: Datos completos y ocupantes de la estadía
 
@@ -120,17 +120,17 @@ expect(recovered.expiresAt).toBe(original.expiresAt); expect(oldTokenHasAccess).
 **Interfaces:** GuestProfileInput = firstName,lastName,documentType,documentNumber,address,nationality,province,country,email,phone. saveReservationOccupants(actor,reservationId,occupants): Promise<void>; cada ocupante tiene rol y snapshot por estadía.
 **Depends on:** Task 2.
 
-- [ ] **Step 1 — RED / caso observable:** Nuevo titular completo; documento alfanumérico extranjero; menor/acompañante sin correo; perfil histórico incompleto; editar perfil no cambia otra estadía. Probar reserva de otro tenant y titular no alojado.
+- [x] **Step 1 — RED / caso observable:** Nuevo titular completo; documento alfanumérico extranjero; menor/acompañante sin correo; perfil histórico incompleto; editar perfil no cambia otra estadía. Probar reserva de otro tenant y titular no alojado.
 
 ```ts
 expect(otherStay.occupants[0].snapshot).toEqual(originalSnapshot); expect(companion.email).toBeNull();
 ```
 
-- [ ] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/guest-profiles.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
-- [ ] **Step 3 — Datos y regla de negocio:** Añadir columnas y reservation_occupants con FKs compuestas/RLS. No convertir documentos a número ni completar históricos con datos inventados. Validación compartida; completar menores/extranjeros según definición del cliente antes de habilitar la exigencia correspondiente.
-- [ ] **Step 4 — Integración y experiencia:** Extraer campos del booking-form a un componente claro; requeridos con ValidatedLabel y error junto al control. Administración completa el grupo que realmente se aloja, separado del titular/contacto.
-- [ ] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/guest-profiles.spec.ts; npm run typecheck; regresión de checkout/alta manual. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
-- [ ] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
+- [x] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/guest-profiles.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
+- [x] **Step 3 — Datos y regla de negocio:** Añadir columnas y reservation_occupants con FKs compuestas/RLS. No convertir documentos a número ni completar históricos con datos inventados. Validación compartida; completar menores/extranjeros según definición del cliente antes de habilitar la exigencia correspondiente.
+- [x] **Step 4 — Integración y experiencia:** Extraer campos del booking-form a un componente claro; requeridos con ValidatedLabel y error junto al control. Administración completa el grupo que realmente se aloja, separado del titular/contacto.
+- [x] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/guest-profiles.spec.ts; npm run typecheck; regresión de checkout/alta manual. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
+- [x] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
 
 ## Task 4: Políticas versionadas y paso obligatorio de consentimiento
 
@@ -142,17 +142,17 @@ expect(otherStay.occupants[0].snapshot).toEqual(originalSnapshot); expect(compan
 **Interfaces:** getPublishedPolicies(tenantId); acceptReservationPolicies(ctx,{checkoutToken,policyVersionId,accepted:true}); assertInitialPaymentConsent(tx,reservationId). Step añade POLICIES entre CONTACT y PAYMENT. Las reglas puras sirven después a service_consents. publishPolicyVersion(actor,{expectedPublishedVersionId,text}) conserva cada versión y requiere policies:manage.
 **Depends on:** Task 2, Task 3.
 
-- [ ] **Step 1 — RED / caso observable:** Casilla falsa/ausente, versión ajena, pago por HTTP directo, recuperación sin aceptar y política publicada después de cotizar. Un histórico no recibe una aceptación inventada ni se le reescriben sus condiciones.
+- [x] **Step 1 — RED / caso observable:** Casilla falsa/ausente, versión ajena, pago por HTTP directo, recuperación sin aceptar y política publicada después de cotizar. Un histórico no recibe una aceptación inventada ni se le reescriben sus condiciones.
 
 ```ts
 expect(paymentWithoutConsent.status).toBe(409); expect(legacy.acceptedAt).toBeNull();
 ```
 
-- [ ] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/consent.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
-- [ ] **Step 3 — Datos y regla de negocio:** Persistir versiones/texto/hash y evidencia con hora de servidor. Fijar versión al cotizar. Distinguir LEGACY_NOT_CAPTURED; no usar terms_version='v1' como prueba. Exigir aceptación para iniciar nuevas reservas web; no convertir el cobro de un saldo histórico en aceptación retroactiva de términos nuevos.
-- [ ] **Step 4 — Integración y experiencia:** Paso explícito antes del pago con casilla desmarcada, resumen de condiciones y bloqueo del avance. Restaurar el paso correcto al recuperar. Añadir administración versionada de políticas con borrador/publicación autorizada, separada de Sitio web; solo OWNER/PLATFORM_ADMIN publican por defecto. Los históricos no adquieren aceptación retroactiva al pagar un saldo.
-- [ ] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/consent.spec.ts; regresión de recuperación y confirmación manual sin seña. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
-- [ ] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
+- [x] **Step 2 — Verificar el caso antes del cambio:** `npx vitest run tests/integration/consent.test.ts`. En tareas de código, debe fallar por la función/regla pendiente, no por falta de Docker, datos o credenciales. En una verificación externa sin credenciales, dejar evidencia del bloqueo y no fingir una ejecución.
+- [x] **Step 3 — Datos y regla de negocio:** Persistir versiones/texto inmutables y evidencia con hora de servidor. El hash adicional del texto quedó registrado como menor diferido en la revisión; no sustituye la versión ni su cuerpo. Fijar versión al cotizar. Distinguir LEGACY_NOT_CAPTURED; no usar terms_version='v1' como prueba. Exigir aceptación para iniciar nuevas reservas web; no convertir el cobro de un saldo histórico en aceptación retroactiva de términos nuevos.
+- [x] **Step 4 — Integración y experiencia:** Paso explícito antes del pago con casilla desmarcada, resumen de condiciones y bloqueo del avance. Restaurar el paso correcto al recuperar. Añadir administración versionada de políticas con borrador/publicación autorizada, separada de Sitio web; solo OWNER/PLATFORM_ADMIN publican por defecto. Los históricos no adquieren aceptación retroactiva al pagar un saldo.
+- [x] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/consent.spec.ts; regresión de recuperación y confirmación manual sin seña. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
+- [x] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
 
 La migración `0009-foundation-safety.sql` completa las correcciones de las tareas 1–4 (identidad por reserva, revisión de ocupantes y borrador de políticas). Las numeraciones posteriores eran reservadas, no aplicadas, y se desplazan una posición. Ver el registro de ejecución.
 

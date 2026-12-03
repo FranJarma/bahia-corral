@@ -69,3 +69,26 @@ Final: Ruling: no atribuir comparación visual exacta ni validación con lector 
 Final: RED observado en run 164, commit 1b02bb5: siete regresiones nuevas fallan y 81 pruebas de integración previas pasan. En navegador, dos logout conservan indebidamente el checkout y dos pestañas registran en la reserva incorrecta (tres fallos; 39 pasan). El fallo de publicación por hidratación se confirmó con el cuerpo recibido en run 162. Se aplica la única pasada de correcciones y se exige suite completa verde.
 
 Final: run 166 verifica 42/42 de navegador, incluida publicación exacta, borrador tras recarga, logout y dos pestañas. Integración 87/88: la observación de pg_stat_activity se mantuvo en un snapshot de estadísticas dentro de la transacción de la prueba; se refresca explícitamente sin cambiar su aserción ni el orden de locks. Lint exige evitar setState síncrono en efectos: hidratación usa el contrato SSR de React y un cambio de token monta una instancia nueva del consentimiento. Se aplican además imports/formato propuestos por CI, sin automatizar escrituras del runner.
+
+Tasks 1–4: complete en código y pruebas, commit 5320cc25e38923a17e630a37abc0928f368ddda3, run 168 (47189504212), tres jobs success. Comandos: npm ci; npm run lint; npm run format:check; npm run typecheck; npm run test:unit → 55/55; npm run build; npm run test:integration → 88/88; db:migrate dos veces y npm run test:e2e -- --workers=2 --reporter=line,html → 42/42. Total 185/185. Evidencia: https://github.com/FranJarma/bahia-corral/actions/runs/47189504212.
+
+Task 2: complete (base 1d7275e, implementación 637d5e4, cierre 5320cc2). OTP y recuperación verificados con proveedor de correo aislado en CI; envío real continúa pendiente de Resend.
+Task 3: complete (base 637d5e4, cierre 5320cc2). Perfil/snapshots, acompañantes, permisos, revisiones y cupos verificados en PostgreSQL real y navegador.
+Task 4: complete (base e82321a, cierre 5320cc2). Consentimiento, inmutabilidad, publicación/borrador, concurrencia y restauración verificados. Hash redundante del contenido diferido como menor; no se inventaron políticas ni consentimientos reales.
+
+Final: fixed identidad por reserva — editar el correo maestro no transfiere acceso, recuperación ni OTP por referencia; run 164 RED → run 168 GREEN; suite 185/185.
+Final: fixed logout de checkout — cookie expirada y sesión de checkout vacía tras cerrar acceso en ambos viewports; run 164 RED → run 168 GREEN; suite 185/185.
+Final: fixed consentimiento entre pestañas — aceptar A registra A y no B, con token explícito por cabecera/cuerpo y sin secretos en URL; run 164 RED → run 168 GREEN; suite 185/185.
+Final: fixed reducción incompatible de personas — reserva, quote y padrón se conservan ante rechazo; run 164 RED → run 168 GREEN; suite 185/185.
+Final: fixed dos editores del padrón — revisión anterior recibe OCCUPANTS_CONFLICT y conserva la primera escritura; run 164 RED → run 168 GREEN; suite 185/185.
+Final: fixed orden de locks — reintento espera reserva antes de hold; observación de estadísticas refrescada explícitamente; run 164 RED → run 168 GREEN; suite 185/185.
+Final: fixed borrador persistente — reapertura, permisos, aislamiento y rechazo de escritura obsoleta; run 164 RED → run 168 GREEN; también recarga de editor en navegador; suite 185/185.
+Final: fixed edición antes de hidratar — el texto publicado coincide exactamente con el redactado y con las URLs pública/vigente; run 162 RED → run 168 GREEN; suite 185/185.
+Final: fixed checksum CRLF/LF — mismo SQL se reconoce en Windows y Linux sin reaplicarlo; run 164 RED → run 168 GREEN; suite 185/185.
+
+Revisión técnica de las interfaces nuevas desde fuente: se mantienen componentes/tokens de Figma, etiquetas y controles nativos, errores asociados, permisos y estados de carga/deshabilitado. No se encontró PRODUCT.md, DESIGN.md ni goldens del repositorio. El lanzador local y la inspección HTTP de Preview no están disponibles por los bloqueos ya registrados; no se asignan puntuaciones WCAG ni se declara una comparación visual exacta.
+
+Preview verificada en infraestructura: despliegue del mismo código 5320cc2, dpl_73pAAY3RCUdH2DrbdDVa41JaZYkk en READY. Base nueva con nueve migraciones, seis unidades, cero huéspedes/reservas. Consulta como bahia_runtime: sin tenant ve cero unidades; con tenant ve seis; sin permiso para leer schema_migrations ni alterar audit_events. Las ocho variables nuevas quedaron únicamente en la rama de este PR; las claves de cobro están vacías y no hubo operaciones externas.
+Preview HTTP: no verificado, Vercel rechazó el enlace de lectura con SSO. No se desactiva la protección ni se atribuye el éxito del build a pruebas de la aplicación desplegada. Pendientes: remitente/Resend, políticas aprobadas y revisión manual autorizada de Preview. Macro y tareas 5–24 siguen pendientes.
+
+Cierre: conservar rama y PR #4 como borrador revisable, sin merge ni promoción productiva. El directorio local reconstruido no pudo sincronizarse después del fallo del sandbox; GitHub es la copia autoritativa de los commits de esta entrega. No se elimina el checkout ni otros directorios locales desde un entorno bloqueado.

@@ -2,7 +2,7 @@
 
 **Plataforma web de reservas y operación para un complejo turístico en el Dique Cabra Corral, Salta (Argentina).**
 
-> **Estado actual (3/12/2026):** `main` conserva la base de alojamiento. El [PR #4](https://github.com/FranJarma/bahia-corral/pull/4) implementa la primera entrega del plan (tareas 1–4): migraciones/CI reproducibles, recuperación por correo, datos/ocupantes y políticas versionadas. La revisión y verificación final están en curso; las tareas 5–24 continúan pendientes.
+> **Estado actual (3/12/2026):** `main` conserva la base de alojamiento. El [PR #4](https://github.com/FranJarma/bahia-corral/pull/4) implementa la primera entrega del plan (tareas 1–4): migraciones/CI reproducibles, recuperación por correo, datos/ocupantes y políticas versionadas. La revisión y sus correcciones están verificadas: 55 unitarias, 88 integración y 42 navegador, con lint/formato/tipos/build verdes en el [run 168](https://github.com/FranJarma/bahia-corral/actions/runs/47189504212). Las tareas 5–24 continúan pendientes.
 >
 > **Plan vigente:** [Diseño y brechas](docs/superpowers/specs/2026-12-03-complete-platform-design.md) · [24 tareas de implementación](docs/superpowers/plans/2026-12-03-complete-platform.md) · [Definiciones pendientes](docs/superpowers/plans/2026-12-03-client-questions.md) · [Memoria y evidencia del proyecto](docs/project-context.md). Los documentos del 2/12 quedan como antecedentes sustituidos.
 
@@ -50,7 +50,7 @@ Siguen fuera el constructor visual libre, las páginas/estilos ilimitados, tiend
 | Tests                 | Vitest, PostgreSQL real con Testcontainers y Playwright                                                                                                  |
 | Hosting               | Vercel, con promoción a producción bajo aprobación manual                                                                                                |
 
-La aplicación y sus dependencias base existen. Las integraciones requieren configuración y pruebas por entorno. La ampliación de contenido web, galerías, servicios, restaurante y proveedor Macro continúa en las tareas 5–24. El estado comprobado de la primera entrega se registra en [memoria y evidencia](docs/project-context.md).
+La aplicación y sus dependencias base existen. Las integraciones requieren configuración y pruebas por entorno. La ampliación de contenido web, galerías, servicios, restaurante y proveedor Macro continúa en las tareas 5–24. La Preview de esta rama requiere configurar Resend y publicar las políticas aprobadas; los cobros externos están deshabilitados. El estado comprobado de la primera entrega se registra en [memoria y evidencia](docs/project-context.md).
 
 ## Organización de código proyectada
 

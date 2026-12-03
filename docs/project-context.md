@@ -2,7 +2,7 @@
 
 **Corte:** 3/12/2026. **Repositorio canónico:** FranJarma/bahia-corral.
 **Base funcional inspeccionada:** main, `40130fd4861855c31d06414277f2344bf4e70222`.
-**Estado:** primera entrega de código en PR #4, rama `feat/foundations-reservations-20261203`: tareas 1–4 implementadas, en cierre de verificación y revisión. Main sigue en la base inspeccionada; las tareas 5–24 continúan pendientes.
+**Estado:** primera entrega de código en PR #4, rama `feat/foundations-reservations-20261203`: tareas 1–4 implementadas y verificadas en CI; dependencias de configuración y revisión manual pendientes. Main sigue en la base inspeccionada; las tareas 5–24 continúan pendientes.
 
 ## Leer para continuar
 
@@ -120,7 +120,7 @@ PR: https://github.com/FranJarma/bahia-corral/pull/4. Estado de código tras la 
 
 ### Evidencia
 
-El [registro de ejecución](implementation/2026-12-03-foundations-progress.md) documenta RED→GREEN por tarea, revisión externa y decisiones. Run 154 verificó tareas 1–3: 55 unitarias, 74 integración, 38 navegador, lint/formato/tipos/build. Run 158 verificó inicialmente 81 integración y 41 navegador. Run 162 reprodujo una entrada antes de hidratar el editor; run 164 reprodujo siete casos de integración y tres de navegador señalados en revisión. Run 166 verifica 42/42 de navegador y 87/88 integración; el único caso pendiente es la observación de locks, corregida sin relajar su aserción. La suite completa del siguiente commit sigue pendiente; no atribuirle los resultados de commits anteriores.
+El [registro de ejecución](implementation/2026-12-03-foundations-progress.md) documenta RED→GREEN por tarea, revisión externa y decisiones. Run 154 verificó tareas 1–3: 55 unitarias, 74 integración, 38 navegador, lint/formato/tipos/build. Run 158 verificó inicialmente 81 integración y 41 navegador. Run 162 reprodujo una entrada antes de hidratar el editor; run 164 reprodujo siete casos de integración y tres de navegador señalados en revisión. Run 166 verifica 42/42 de navegador y 87/88 integración; el único caso pendiente es la observación de locks, corregida sin relajar su aserción. Cierre: run 168, commit 5320cc25e38923a17e630a37abc0928f368ddda3, tres jobs success: 55 unitarias, 88 integración y 42 navegador (185/185), lint/formato/tipos/build y migración repetida. Los hallazgos importantes de la revisión quedaron cubiertos con RED→GREEN. Los cambios posteriores de cierre son documentación.
 
 La ejecución local está bloqueada: la preparación del sandbox de Windows rechaza la ruta file:///workspace. Se trabaja por el conector GitHub con commits atómicos y verificaciones de Actions; no se ejecutó fuera del sandbox.
 
@@ -128,10 +128,12 @@ La ejecución local está bloqueada: la preparación del sandbox de Windows rech
 
 - Rama Neon `pr4-foundations-20261203`, base `bahia_corral_pr4`, separadas de los entornos compartidos y de producción. Nueve SQL aplicados transaccionalmente desde las fuentes del commit y registrados con SHA-256 compatible con el runner. Seis alojamientos/tarifas del seed; cero huéspedes y reservas. Se reutiliza solo la cuenta administrativa ya existente en Preview, sin copiar sesiones ni datos de huéspedes.
 - Variables Vercel limitadas a esta rama. Credenciales de cobro vacías: no se habilitaron operaciones reales ni fixtures de pago/email en Vercel.
-- URL de rama: https://bahia-corral-git-feat-foundations-rese-401bd1-franjarmaprojects.vercel.app. Despliegue aislado dpl_3WxTJE3qn3h5PwgtQzBvje12B59p en READY para 82fca187. No se acredita su funcionamiento HTTP por el bloqueo de autenticación.
+- URL de rama: https://bahia-corral-git-feat-foundations-rese-401bd1-franjarmaprojects.vercel.app. Despliegue del código verificado dpl_73pAAY3RCUdH2DrbdDVa41JaZYkk en READY para 5320cc2. No se acredita su funcionamiento HTTP por el bloqueo de autenticación.
 - Vercel rechazó el enlace temporal creado por su herramienta de lectura, con `deployment_authentication_required` y redirección SSO. La terminal no permite el fallback CLI. Se conserva la protección; el propietario debe revisar con su sesión cuando el despliegue esté listo.
 - Resend sigue sin variables de envío ni remitente verificado. La pregunta por la cuenta quedó pendiente de Francisco; no pedir API keys por el chat.
 - No se publicaron textos legales reales. El administrador debe cargar y publicar las políticas aprobadas antes de habilitar nuevas reservas en esa base.
 - Macro corresponde a tareas 12–13; el producto continúa por confirmar. Esta entrega no acredita integración bancaria.
 
 Siguiente entrega prevista: tarea 5 (archivos públicos/privados), tarea 6 (galerías/alojamientos), seguida de promociones, catálogo y agendas. Mantener el alcance completo de 24 tareas y las preguntas del cliente como referencia.
+
+Permisos de Preview comprobados como bahia_runtime: cero unidades sin tenant y seis con tenant; sin lectura del historial de migraciones ni alteración de auditoría. El PR sigue como borrador para revisión; main y producción no se modificaron. La copia local reconstruida quedó sin sincronizar tras el fallo del sandbox; usar la rama remota como fuente autoritativa.
