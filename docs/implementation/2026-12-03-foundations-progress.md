@@ -41,3 +41,7 @@ Ruling: fijar Ubuntu 24.04 en CI — ubuntu-latest resolvió Ubuntu 26.04 y apt 
 
 Task 3: GREEN de integración observado en run 150: 74/74, incluidos los siete casos nuevos. Lint detectó un orden de imports; el diagnóstico de CI entregó las fuentes formateadas sin modificar ni empujar el checkout del runner. Se aplican esas correcciones mecánicas y se conserva el tipo literal de la fixture de documento.
 Ruling: instalar únicamente Chromium headless en la imagen Ubuntu 24.04 — las dependencias compartidas ya vienen en la imagen y apt estaba actualizando fuentes/Mesa durante más de 12 minutos — si faltara una biblioteca, la prueba de lanzamiento debe fallar y se corregirá expresamente; no se cambia la versión del navegador ni se omiten pruebas.
+
+Tasks 2 y 3: código y pruebas completas en e82321a, run 154 con todos los jobs verdes. Se verificaron 74 pruebas de integración y 38 de navegador; recuperación, formularios completos y edición de alojados incluidos. El correo real de Preview sigue condicionado a la configuración de Resend. Se incorpora al siguiente CI una segunda ejecución explícita del migrador sobre todo el esquema del lote.
+
+Task 4: in progress. RED preparado para bloqueo de pago HTTP sin aceptación, versión vinculada a cotización, idempotencia/fecha de servidor, inmutabilidad, permisos y publicación concurrente; también pantalla de consentimiento y publicación administrativa en navegador.
