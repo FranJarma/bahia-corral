@@ -21,3 +21,7 @@ Task 1: RED observado en run 135, commit 07625e1: 4 fallos esperados del migrado
 Task 1: complete (commit funcional ecf56f6, run 139). Lint, formato, tipos, unitarias, build, 51 pruebas de integración y flujos E2E completados con éxito. El lockfile coincide con package.json y no se modificó sin necesidad. Se añadió caché de npm y cancelación de checks duplicados en 1d7275e; no altera la aplicación.
 
 Task 2: in progress. Se incorporan primero los tests preparados localmente para observar la ausencia del acceso por correo sin referencia. No se incorpora todavía su implementación.
+
+Task 2: RED observado en run 144, commit 4aa7119. El endpoint devuelve 400 porque exige reference; el nuevo flujo por correo no existe. Se integra el paquete local revisado, conservando el migrador nuevo y las correcciones del checkout de main. No se sobrescriben README/AGENTS con las versiones antiguas del paquete.
+
+Dependencia externa: Vercel no tiene RESEND_API_KEY ni RESEND_FROM_EMAIL configurados para Preview. Se consultó a Francisco por la cuenta; los simuladores quedan únicamente en CI con base local descartable. El envío real continúa pendiente hasta configurar y verificar el dominio/remitente.

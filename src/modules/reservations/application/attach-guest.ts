@@ -12,6 +12,11 @@ import { releaseExpiredHolds } from '@/modules/availability/application/holds';
 import { resolveGuest } from '@/modules/guests/application/resolve-guest';
 import { type GuestContact, normalizeGuestContact } from '@/modules/guests/domain/guest-contact';
 export type { GuestContact } from '@/modules/guests/domain/guest-contact';
+export class CheckoutRecoveryRequiredError extends Error {
+  constructor() {
+    super('Verificá tu correo para continuar con tu reserva pendiente.');
+  }
+}
 export type ReservationOrigin = 'WEB' | 'PHONE' | 'WHATSAPP' | 'FRONT_DESK';
 export type AttachGuestInput = {
   holdId: string;
@@ -117,9 +122,6 @@ export async function attachGuestToHold(
     );
     return { reservationId, reference };
   });
-  if (!result)
-    throw new Error(
-      'Ya tenés una reserva pendiente. Retomala desde este navegador o verificá tu correo y referencia en Mis reservas.',
-    );
+  if (!result) throw new CheckoutRecoveryRequiredError();
   return result;
 }
