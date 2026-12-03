@@ -17,3 +17,7 @@ Ruling: verificación en GitHub Actions cuando no sea posible localmente — Nod
 Task 1: in progress. RED preparado para descubrimiento, repetición, rollback, checksum y concurrencia del migrador. CI pasa a comprobaciones sin editar ni empujar fuentes y npm ci. Runner sin cambiar hasta observar RED.
 
 Task 1: RED observado en run 135, commit 07625e1: 4 fallos esperados del migrador y 47 regresiones de integración verdes. La migración nueva no se descubre, el fallo/checksum se ignora y los migradores compiten. Corregir además el orden de imports detectado por lint; no es un fallo funcional.
+
+Task 1: complete (commit funcional ecf56f6, run 139). Lint, formato, tipos, unitarias, build, 51 pruebas de integración y flujos E2E completados con éxito. El lockfile coincide con package.json y no se modificó sin necesidad. Se añadió caché de npm y cancelación de checks duplicados en 1d7275e; no altera la aplicación.
+
+Task 2: in progress. Se incorporan primero los tests preparados localmente para observar la ausencia del acceso por correo sin referencia. No se incorpora todavía su implementación.
