@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AdminRecordsTable } from '@/modules/admin/ui/admin-records-table';
 import type { AdminInquiry } from '@/modules/event-inquiries/application/manage-inquiries';
 import type { AdminGuest } from '@/modules/guests/application/manage-guests';
+import { GuestProfileFields } from '@/modules/guests/ui/guest-profile-fields';
 import { AdminDialog } from '@/modules/shared-ui/admin-dialog';
 import { DatePicker } from '@/modules/shared-ui/date-picker';
 import { ValidatedLabel } from '@/modules/shared-ui/validated-label';
@@ -51,7 +52,7 @@ function ContactManager({
   const createLabel = guests ? 'Nuevo huésped' : 'Nueva consulta de evento';
   const title = editing ? (guests ? 'Editar huésped' : 'Editar consulta de evento') : createLabel;
   function edit(record?: Record<string, string>) {
-    setDraft(record ?? { status: 'NEW', notes: '' });
+    setDraft(record ?? { status: 'NEW', notes: '', documentType: 'DNI' });
     setError('');
     setEditing(record?.id ?? null);
   }
@@ -180,6 +181,7 @@ function ContactManager({
               );
             })}
           </div>
+          {guests && <GuestProfileFields value={draft} required={!editing} onChange={(field, value) => setDraft((current) => ({ ...current, [field]: value }))} />}
           {!guests && (
             <>
               <label className="public-form-label">
@@ -247,6 +249,12 @@ export function GuestManager({ initial, canEdit }: { initial: AdminGuest[]; canE
         name: g.first_name + ' ' + g.last_name,
         phone: g.phone,
         email: g.email ?? '',
+        documentType: g.document_type ?? '',
+        documentNumber: g.document_number ?? '',
+        address: g.address ?? '',
+        nationality: g.nationality ?? '',
+        province: g.province ?? '',
+        country: g.country ?? '',
       }))}
     />
   );

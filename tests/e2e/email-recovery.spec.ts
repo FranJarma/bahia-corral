@@ -5,6 +5,9 @@ import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
+import { guestPersonalData } from '../support/guest-profile';
+import { fillGuestPersonalData } from './support/guest-profile';
+
 test.skip(process.env.E2E_TEST_DATABASE !== '1', 'Sólo usa PostgreSQL descartable de CI');
 function codeFor(email: string) {
   const key = createHash('sha256').update(email.toLowerCase()).digest('hex');
@@ -36,7 +39,7 @@ for (const width of [1280, 390]) {
         data: {
           holdId: hold.holdId,
           checkoutToken: hold.checkoutToken,
-          contact: { firstName: 'Persona', lastName: 'Recuperación', email, phone: '3870000000' },
+          contact: { ...guestPersonalData, firstName: 'Persona', lastName: 'Recuperación', email, phone: '3870000000' },
         },
       });
       expect(identified.status(), await identified.text()).toBe(201);
@@ -53,6 +56,7 @@ for (const width of [1280, 390]) {
       await page.getByLabel(/^Apellido/).fill('Recuperación');
       await page.getByLabel(/^Correo electrónico/).fill(email);
       await page.getByLabel(/^Teléfono/).fill('3870000000');
+      await fillGuestPersonalData(page);
       await page.getByRole('button', { name: 'Continuar a pago', exact: true }).first().click();
       await expect(
         page.getByRole('heading', { name: 'Retomá tu reserva', exact: true }),

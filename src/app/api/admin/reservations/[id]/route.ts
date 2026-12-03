@@ -7,6 +7,8 @@ import {
   jsonInput,
   successJson,
 } from '@/infrastructure/http/route';
+import { getReservationOccupants, saveReservationOccupants } from '@/modules/guests/application/reservation-occupants';
+import { occupantInputSchema } from '@/modules/guests/domain/guest-profile';
 import { getAdminActor } from '@/modules/identity-access/application/admin-actor';
 import { requirePermission } from '@/modules/identity-access/domain/permissions';
 import { confirmReservation } from '@/modules/reservations/application/confirm-reservation';
@@ -15,6 +17,7 @@ import { modifyReservation } from '@/modules/reservations/application/modify-res
 import { transitionReservation } from '@/modules/reservations/application/transition-reservation';
 
 const command = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('occupants'), occupants: z.array(occupantInputSchema).max(50) }),
   z.object({ action: z.literal('confirm-exception'), reason: z.string().trim().min(3) }),
   z.object({ action: z.literal('checkin') }),
   z.object({ action: z.literal('checkout') }),
@@ -38,7 +41,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const reservation = await getReservationForEdit(actor, id);
     if (!reservation)
       return NextResponse.json({ error: 'La reserva no está disponible.' }, { status: 404 });
-    return successJson({ reservation });
+    return successJson({ reservation, guestData: await getReservationOccupants(actor, id) });
   } catch (error) {
     return failResponse(error);
   }
@@ -53,6 +56,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const body = await jsonInput(request, command);
     const ctx = { tenantId: actor.tenantId, actorId: actor.userId, actorType: 'USER' as const };
     switch (body.action) {
+      case 'occupants':
+        await saveReservationOccupants(actor, id, body.occupants);
+        break;
       case 'confirm-exception':
         await confirmReservation(ctx, {
           reservationId: id,

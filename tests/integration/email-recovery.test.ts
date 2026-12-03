@@ -13,6 +13,8 @@ import { getCheckoutSession } from '@/modules/availability/application/checkout-
 import { startCheckout } from '@/modules/availability/application/holds';
 import { attachGuestToHold } from '@/modules/reservations/application/attach-guest';
 
+import { guestPersonalData } from '../support/guest-profile';
+
 vi.mock('server-only', () => ({}));
 let pg: Awaited<ReturnType<PostgreSqlContainer['start']>>;
 let db: ReturnType<typeof postgres>;
@@ -58,7 +60,7 @@ async function pending(email: string, day: number) {
     holdId: hold.holdId,
     checkoutToken: hold.checkoutToken,
     origin: 'WEB',
-    contact: { firstName: 'Persona', lastName: 'Prueba', email, phone: '3870000000' },
+    contact: { ...guestPersonalData, firstName: 'Persona', lastName: 'Prueba', email, phone: '3870000000' },
   });
   return { ...hold, ...reservation };
 }

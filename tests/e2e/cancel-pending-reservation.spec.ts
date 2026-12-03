@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, test } from '@playwright/test';
 
+import { guestPersonalData } from '../support/guest-profile';
+
 test.skip(process.env.E2E_TEST_DATABASE !== '1', 'Sólo modifica la base descartable de CI');
 for (const width of [1280, 390]) {
   test(
@@ -22,6 +24,7 @@ for (const width of [1280, 390]) {
           holdId: hold.holdId,
           checkoutToken: hold.checkoutToken,
           contact: {
+            ...guestPersonalData,
             firstName: 'Persona',
             lastName: 'Anulación',
             email: 'cancel-' + randomUUID() + '@example.com',

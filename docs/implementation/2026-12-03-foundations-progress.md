@@ -32,3 +32,9 @@ Ruling: preparar las pruebas de Task 3 mientras se resuelve la instalación del 
 Ruling: continuar por el conector de GitHub tras cambiar los permisos del entorno — la terminal falla al preparar el sandbox por una ruta POSIX incompatible con Windows y la escritura local también falla — los commits remotos y este registro son la evidencia; no se intenta ejecución sin sandbox.
 
 Task 3: in progress. RED preparado para perfil completo, documento textual, campos requeridos en servidor, históricos incompletos, snapshots por estadía, acompañantes, cupos y permisos.
+
+Task 3: RED observado en run 148, commit f7c48d2: siete casos nuevos fallan y 67 regresiones de integración pasan. Se implementan captura validada en servidor, snapshots por estadía, perfil administrativo y padrón de acompañantes con RLS.
+
+Ruling: incluir editor de ocupantes en el detalle y adaptar la carga manual — los casos de uso sin interfaz no completan el alcance — la primera entrega toca también estos consumidores y sus pruebas.
+Ruling: usar errores de negocio compartidos para huéspedes y políticas — se necesitan códigos HTTP estables sin interpretar mensajes — se agrega una clase pequeña y sin dependencias del framework.
+Ruling: fijar Ubuntu 24.04 en CI — ubuntu-latest resolvió Ubuntu 26.04 y apt tardó más de 12 minutos en descargar 35 MB; la prueba no había empezado — se conserva Chromium de Playwright y se vuelve a ejecutar el lote completo en una imagen explícita. Referencia: https://playwright.dev/docs/intro#system-requirements.

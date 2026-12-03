@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { PUBLIC_UNITS } from '@/modules/accommodations/domain/seed-units';
 import type { CheckoutSession } from '@/modules/availability/domain/checkout-session';
+import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
+import { GuestProfileFields } from '@/modules/guests/ui/guest-profile-fields';
 import { OtpAccess } from '@/modules/guests/ui/otp-access';
 import { DatePicker } from '@/modules/shared-ui/date-picker';
 import { ValidatedLabel } from '@/modules/shared-ui/validated-label';
@@ -102,6 +104,7 @@ export function BookingForm({
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [personal, setPersonal] = useState<Record<string, string>>({ documentType: 'DNI' });
   const [reservationId, setReservationId] = useState('');
   const [purpose, setPurpose] = useState<'DEPOSIT' | 'FULL'>('DEPOSIT');
   const [busy, setBusy] = useState(false);
@@ -159,8 +162,16 @@ export function BookingForm({
       setLastName(current.contact.lastName);
       setEmail(current.contact.email);
       setPhone(current.contact.phone);
+      setPersonal({
+        documentType: current.contact.documentType ?? '',
+        documentNumber: current.contact.documentNumber ?? '',
+        address: current.contact.address ?? '',
+        nationality: current.contact.nationality ?? '',
+        province: current.contact.province ?? '',
+        country: current.contact.country ?? '',
+      });
     }
-    setStep(current.reservationId ? 'PAYMENT' : 'CONTACT');
+    setStep(current.reservationId && guestProfileSchema.safeParse(current.contact).success ? 'PAYMENT' : 'CONTACT');
     if (showNotice) setNotice('Retomamos tu reserva en curso. El plazo original se mantiene.');
   }, []);
   const closeCheckout = useCallback((outcome?: CheckoutOutcome) => {
@@ -344,7 +355,7 @@ export function BookingForm({
         {
           holdId: hold.holdId,
           checkoutToken: hold.checkoutToken,
-          contact: { firstName, lastName, email, phone },
+          contact: { firstName, lastName, email, phone, ...personal },
         },
       );
       setReservationId(result.reservationId);
@@ -752,6 +763,7 @@ export function BookingForm({
                   placeholder="Tu teléfono"
                 />
               </ValidatedLabel>
+              <GuestProfileFields value={personal} onChange={(field, value) => setPersonal((current) => ({ ...current, [field]: value }))} />
               <p className="text-[11px] leading-6 text-muted">
                 Al continuar, aceptás las{' '}
                 <Link className="underline" href="/terminos-y-condiciones">

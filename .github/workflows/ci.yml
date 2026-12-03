@@ -14,7 +14,7 @@ permissions:
 jobs:
   quality:
     name: Lint, tipos y pruebas
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -31,9 +31,27 @@ jobs:
         env:
           # La compilación no debe necesitar acceso a producción.
           NEXT_TELEMETRY_DISABLED: '1'
+      - name: Mostrar correcciones mecánicas sin modificar fuentes
+        if: failure()
+        run: |
+          node --input-type=module <<'NODE'
+          import { spawnSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          import { relative } from 'node:path';
+          import * as prettier from 'prettier';
+          const result = spawnSync(process.execPath, ['node_modules/eslint/bin/eslint.js', '.', '--fix-dry-run', '--format', 'json'], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+          const fixes = new Map(JSON.parse(result.stdout || '[]').filter((entry) => entry.output).map((entry) => [relative(process.cwd(), entry.filePath), entry.output]));
+          const paths = spawnSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).stdout.split('\0').filter((path) => /^(src\/.*\.(ts|tsx|css)|tests\/.*\.ts|scripts\/.*\.ts|[^/]+\.(ts|mjs|json))$/.test(path));
+          for (const path of paths) {
+            const source = readFileSync(path, 'utf8');
+            const formatted = await prettier.format(fixes.get(path) || source, { ...await prettier.resolveConfig(path), filepath: path });
+            if (formatted !== source) console.log('SOURCE_SUGGESTION ' + JSON.stringify({ path, content: formatted }));
+          }
+          NODE
+
   integration:
     name: PostgreSQL real y RLS
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +64,7 @@ jobs:
 
   e2e:
     name: Flujos administrativos y responsive
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:

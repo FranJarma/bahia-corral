@@ -32,7 +32,7 @@ const profile = {
   country: 'Argentina',
 };
 const ctx = () => ({ tenantId, actorId: 'test', actorType: 'SYSTEM' as const });
-const actor = () => ({ tenantId, userId: 'test-owner', role: 'OWNER' as const });
+const actor = () => ({ tenantId, userId: 'test-owner', email: 'owner@example.com', role: 'OWNER' as const });
 
 async function hold() {
   const day = String(sequence++).padStart(2, '0');
