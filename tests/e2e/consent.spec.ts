@@ -89,8 +89,12 @@ test('publica políticas desde administración y conserva las restricciones de a
   await page.getByLabel('Texto de las políticas', { exact: false }).fill(body);
   await page.getByRole('button', { name: 'Publicar políticas', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Políticas publicadas' })).toBeVisible();
+  const publishedResponse = await page.request.get('/api/admin/policies');
+  expect(publishedResponse.ok()).toBe(true);
+  expect((await publishedResponse.json()).policy.text).toBe(body);
   await page.goto('/terminos-y-condiciones');
-  await expect(page.getByText(body, { exact: true })).toBeVisible();
+  const renderedTerms = await page.locator('body').innerText();
+  await expect(page.getByText(body, { exact: true }), renderedTerms).toBeVisible();
   await page.request.post('/api/auth/sign-out');
   expect(
     (
