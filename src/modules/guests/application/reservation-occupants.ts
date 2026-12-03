@@ -102,7 +102,7 @@ export async function saveReservationOccupants(
       entity: 'reservation',
       entityId: reservationId,
       action: 'RESERVATION_OCCUPANTS_UPDATED',
-      changes: { count: occupants.length },
+      changes: { count: String(occupants.length) },
       correlationId: randomUUID(),
     });
   });
