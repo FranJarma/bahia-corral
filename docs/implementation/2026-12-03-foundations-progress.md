@@ -1,0 +1,17 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-12-03-complete-platform.md
+
+Alcance de esta ejecución: tareas 1–4, autorizado por Francisco después de la recomendación de primera entrega. Las tareas 5–24 conservan su planificación y no forman parte de este lote.
+
+Base remota: 8bed34959141d088330ed0ee34bbd8327b0c07e2 (documentación sobre main 40130fd).
+Rama: feat/foundations-reservations-20261203.
+
+Pre-flight: Task 1 → Task 2: runner descubre 0006 y registra checksum; importar el SQL original sin modificar migraciones aplicadas.
+Pre-flight: Task 2 → Task 3: identidad por correo y contacto conservan compatibilidad; perfil agrega campos sin reescribir estadías anteriores.
+Pre-flight: Tasks 2/3 → Task 4: checkout recuperado necesita exponer aceptación persistida; aceptar políticas no renueva hold ni confirma pago.
+Pre-flight: Task 4 → pagos/holds: servidor comprueba consentimiento inicial; saldo e históricos no exigen aceptación retroactiva inventada.
+
+Ruling: ejecución acotada a tareas 1–4 — coincide con la entrega recién propuesta y autorizada — ampliar el lote sin avisar retrasaría el primer resultado revisable.
+Ruling: checkout aislado reconstruido desde GitHub — el directorio original solo tenía copias parciales y la terminal no resuelve hosts externos — conservar los SHA de origen y publicar únicamente diferencias mediante la conexión autorizada.
+Ruling: verificación en GitHub Actions cuando no sea posible localmente — Node 22 está disponible, pero faltan paquetes en caché, la red está restringida y Docker no está iniciado — no atribuir tests remotos a una ejecución local ni marcar completos casos sin evidencia.
+
+Task 1: in progress. RED preparado para descubrimiento, repetición, rollback, checksum y concurrencia del migrador. CI pasa a comprobaciones sin editar ni empujar fuentes y npm ci. Runner sin cambiar hasta observar RED.
