@@ -15,3 +15,5 @@ Ruling: checkout aislado reconstruido desde GitHub — el directorio original so
 Ruling: verificación en GitHub Actions cuando no sea posible localmente — Node 22 está disponible, pero faltan paquetes en caché, la red está restringida y Docker no está iniciado — no atribuir tests remotos a una ejecución local ni marcar completos casos sin evidencia.
 
 Task 1: in progress. RED preparado para descubrimiento, repetición, rollback, checksum y concurrencia del migrador. CI pasa a comprobaciones sin editar ni empujar fuentes y npm ci. Runner sin cambiar hasta observar RED.
+
+Task 1: RED observado en run 135, commit 07625e1: 4 fallos esperados del migrador y 47 regresiones de integración verdes. La migración nueva no se descubre, el fallo/checksum se ignora y los migradores compiten. Corregir además el orden de imports detectado por lint; no es un fallo funcional.

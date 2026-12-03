@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -47,10 +47,7 @@ async function fixture(extraSql: string) {
     '0004-checkout-contact.sql',
     '0005-mercadopago-refunds.sql',
   ]) {
-    writeFileSync(
-      join(directory, 'drizzle', filename),
-      readFileSync(resolve('drizzle', filename)),
-    );
+    writeFileSync(join(directory, 'drizzle', filename), readFileSync(resolve('drizzle', filename)));
   }
   const extraPath = join(directory, 'drizzle', '0006-probe.sql');
   writeFileSync(extraPath, extraSql);
@@ -71,7 +68,8 @@ async function fixture(extraSql: string) {
   return { db, extraPath, run };
 }
 
-const probeSql = 'CREATE TABLE migration_probe(id integer PRIMARY KEY); INSERT INTO migration_probe VALUES(1);';
+const probeSql =
+  'CREATE TABLE migration_probe(id integer PRIMARY KEY); INSERT INTO migration_probe VALUES(1);';
 
 describe('migraciones verificables y transaccionales', () => {
   it('descubre una migración nueva y la segunda ejecución no la aplica de nuevo', async () => {
