@@ -12,7 +12,9 @@ export async function GET() {
     if (!actor) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     requirePermission(actor.role, 'policies:manage');
     return successJson({ policy: await getPublishedPolicies(actor.tenantId) });
-  } catch (error) { return failResponse(error); }
+  } catch (error) {
+    return failResponse(error);
+  }
 }
 export async function POST(request: NextRequest) {
   try {
@@ -21,5 +23,7 @@ export async function POST(request: NextRequest) {
     if (!actor) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     const policy = await publishPolicyVersion(actor, await request.json());
     return successJson({ policy }, 201);
-  } catch (error) { return failResponse(error); }
+  } catch (error) {
+    return failResponse(error);
+  }
 }

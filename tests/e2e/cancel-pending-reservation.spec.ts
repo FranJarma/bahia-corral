@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 import { guestPersonalData } from '../support/guest-profile';
-
 import { acceptCurrentPolicies } from './support/policies';
 
 test.skip(process.env.E2E_TEST_DATABASE !== '1', 'Sólo modifica la base descartable de CI');

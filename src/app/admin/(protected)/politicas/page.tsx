@@ -11,7 +11,10 @@ export default async function PoliciesPage() {
   if (!hasPermission(actor.role, 'policies:manage')) redirect('/admin');
   return (
     <>
-      <PageHeading title="Políticas" subtitle="Condiciones del establecimiento, reservas y cancelaciones." />
+      <PageHeading
+        title="Políticas"
+        subtitle="Condiciones del establecimiento, reservas y cancelaciones."
+      />
       <PoliciesManager initial={await getPublishedPolicies(actor.tenantId)} />
     </>
   );

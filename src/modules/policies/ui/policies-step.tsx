@@ -24,12 +24,13 @@ export function PoliciesStep({
     const controller = new AbortController();
     fetch('/api/public/checkout/consent', { signal: controller.signal, cache: 'no-store' })
       .then(async (response) => {
-        const result = await response.json() as PolicyData & { error?: string };
+        const result = (await response.json()) as PolicyData & { error?: string };
         if (!response.ok) throw new Error(result.error ?? 'No se pudieron cargar las políticas.');
         if (!controller.signal.aborted) setData(result);
       })
       .catch((cause: unknown) => {
-        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'No se pudieron cargar las políticas.');
+        if (!controller.signal.aborted)
+          setError(cause instanceof Error ? cause.message : 'No se pudieron cargar las políticas.');
       });
     return () => controller.abort();
   }, []);
@@ -40,37 +41,69 @@ export function PoliciesStep({
   }, [onReadyChange, ready]);
   async function accept() {
     if (!ready || !data) return;
-    if (data.accepted) { onAccepted(); return; }
-    setBusy(true); setError('');
+    if (data.accepted) {
+      onAccepted();
+      return;
+    }
+    setBusy(true);
+    setError('');
     try {
       const response = await fetch('/api/public/checkout/consent', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ policyVersionId: data.policy.id, accepted: true }),
       });
-      const result = await response.json() as { error?: string };
+      const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? 'No se pudo registrar la aceptación.');
       onAccepted();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo registrar la aceptación.'); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo registrar la aceptación.');
+    } finally {
+      setBusy(false);
+    }
   }
   return (
-    <form id="booking-policies-form" className="mt-6 grid gap-5" onSubmit={(event) => { event.preventDefault(); void accept(); }}>
-      {!data && !error && <p role="status" className="text-sm">Cargando políticas…</p>}
+    <form
+      id="booking-policies-form"
+      className="mt-6 grid gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void accept();
+      }}
+    >
+      {!data && !error && (
+        <p role="status" className="text-sm">
+          Cargando políticas…
+        </p>
+      )}
       {data && (
         <>
           <div className="rounded-xl border border-sand bg-cream p-5">
             <p className="whitespace-pre-wrap text-sm leading-7">{data.policy.text}</p>
           </div>
-          <Link className="min-h-11 text-sm font-semibold underline underline-offset-4" href={'/terminos-y-condiciones?version=' + data.policy.id} target="_blank" rel="noreferrer">
+          <Link
+            className="min-h-11 text-sm font-semibold underline underline-offset-4"
+            href={'/terminos-y-condiciones?version=' + data.policy.id}
+            target="_blank"
+            rel="noreferrer"
+          >
             Leer estas condiciones en otra pestaña
           </Link>
           {data.accepted ? (
-            <p role="status" className="text-sm leading-6">Estas políticas ya fueron aceptadas para tu reserva.</p>
+            <p role="status" className="text-sm leading-6">
+              Estas políticas ya fueron aceptadas para tu reserva.
+            </p>
           ) : (
             <ValidatedLabel className="policy-consent text-sm leading-6">
               {POLICY_CONSENT_LABEL}
-              <input type="checkbox" required checked={checked} disabled={disabled || busy}
-                onChange={(event) => setChecked(event.target.checked)} className="h-6 w-6 accent-ink" />
+              <input
+                type="checkbox"
+                required
+                checked={checked}
+                disabled={disabled || busy}
+                onChange={(event) => setChecked(event.target.checked)}
+                className="h-6 w-6 accent-ink"
+              />
             </ValidatedLabel>
           )}
           <button className="primary-button hidden w-full md:inline-flex" disabled={!ready}>
@@ -78,7 +111,11 @@ export function PoliciesStep({
           </button>
         </>
       )}
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

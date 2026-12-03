@@ -34,7 +34,12 @@ export async function modifyReservation(ctx: TenantContext, input: ReservationCh
     ),
   );
   await runTenantTx(ctx, async (tx) => {
-    const [current] = resultRows<{ quote_id: string; status: string; policy_version_id: string | null; terms_version: string }>(
+    const [current] = resultRows<{
+      quote_id: string;
+      status: string;
+      policy_version_id: string | null;
+      terms_version: string;
+    }>(
       await tx.execute(
         sql`SELECT quote_id,status,policy_version_id,terms_version FROM reservations WHERE tenant_id=${ctx.tenantId} AND id=${input.reservationId} FOR UPDATE`,
       ),

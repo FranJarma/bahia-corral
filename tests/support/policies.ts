@@ -16,5 +16,9 @@ export async function seedTestPolicies(db: ReturnType<typeof postgres>, tenantId
 }
 export async function acceptTestPolicies(ctx: TenantContext, checkoutToken: string) {
   const { policy } = await getCheckoutPolicy(ctx, checkoutToken);
-  return acceptReservationPolicies(ctx, { checkoutToken, policyVersionId: policy.id, accepted: true });
+  return acceptReservationPolicies(ctx, {
+    checkoutToken,
+    policyVersionId: policy.id,
+    accepted: true,
+  });
 }

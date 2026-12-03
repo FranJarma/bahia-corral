@@ -16,7 +16,10 @@ const input = z.object({
   text: z.string().trim().min(20, 'Completá las políticas antes de publicarlas').max(50_000),
   expectedPublishedVersionId: z.uuid().nullable(),
 });
-export async function publishPolicyVersion(actor: AdminActor, raw: unknown): Promise<PolicyVersion> {
+export async function publishPolicyVersion(
+  actor: AdminActor,
+  raw: unknown,
+): Promise<PolicyVersion> {
   requirePermission(actor.role, 'policies:manage');
   const data = input.parse(raw);
   const ctx = { tenantId: actor.tenantId, actorId: actor.userId, actorType: 'USER' as const };
@@ -24,10 +27,15 @@ export async function publishPolicyVersion(actor: AdminActor, raw: unknown): Pro
     await tx.execute(sql`INSERT INTO policy_publications(tenant_id,updated_by)
       VALUES(${actor.tenantId},${actor.userId}) ON CONFLICT(tenant_id) DO NOTHING`);
     const [current] = resultRows<{ version_id: string | null }>(
-      await tx.execute(sql`SELECT version_id FROM policy_publications WHERE tenant_id=${actor.tenantId} FOR UPDATE`),
+      await tx.execute(
+        sql`SELECT version_id FROM policy_publications WHERE tenant_id=${actor.tenantId} FOR UPDATE`,
+      ),
     );
     if (current.version_id !== data.expectedPublishedVersionId)
-      throw new DomainError('POLICY_PUBLICATION_CONFLICT', 'Otra persona publicó políticas nuevas. Actualizá la página antes de continuar.');
+      throw new DomainError(
+        'POLICY_PUBLICATION_CONFLICT',
+        'Otra persona publicó políticas nuevas. Actualizá la página antes de continuar.',
+      );
     const id = randomUUID();
     const [version] = resultRows<{ created_at: Date }>(
       await tx.execute(sql`INSERT INTO policy_versions(id,tenant_id,body,created_by)
@@ -36,8 +44,12 @@ export async function publishPolicyVersion(actor: AdminActor, raw: unknown): Pro
     await tx.execute(sql`UPDATE policy_publications SET version_id=${id},updated_by=${actor.userId},updated_at=now()
       WHERE tenant_id=${actor.tenantId}`);
     await appendAuditEvent(tx, {
-      ...ctx, entity: 'policy_version', entityId: id, action: 'POLICY_VERSION_PUBLISHED',
-      changes: { previousVersionId: current.version_id ?? '', versionId: id }, correlationId: randomUUID(),
+      ...ctx,
+      entity: 'policy_version',
+      entityId: id,
+      action: 'POLICY_VERSION_PUBLISHED',
+      changes: { previousVersionId: current.version_id ?? '', versionId: id },
+      correlationId: randomUUID(),
     });
     return { id, text: data.text, publishedAt: new Date(version.created_at).toISOString() };
   });

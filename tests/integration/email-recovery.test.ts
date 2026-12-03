@@ -14,7 +14,6 @@ import { startCheckout } from '@/modules/availability/application/holds';
 import { attachGuestToHold } from '@/modules/reservations/application/attach-guest';
 
 import { guestPersonalData } from '../support/guest-profile';
-
 import { seedTestPolicies } from '../support/policies';
 
 vi.mock('server-only', () => ({}));

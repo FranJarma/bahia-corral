@@ -92,7 +92,11 @@ export async function startCheckout(
   input: StartCheckoutInput,
 ): Promise<CheckoutHold> {
   const policy = await getPublishedPolicies(ctx.tenantId);
-  if (!policy) throw new DomainError('POLICIES_NOT_CONFIGURED', 'Las políticas de reserva todavía no están publicadas. Contactá al complejo.');
+  if (!policy)
+    throw new DomainError(
+      'POLICIES_NOT_CONFIGURED',
+      'Las políticas de reserva todavía no están publicadas. Contactá al complejo.',
+    );
   // La tarifa se obtiene del servidor, nunca del cliente. Un cambio simultáneo de tarifa
   // entre esta lectura y la asignación se mantiene como cotización protegida al adquirir hold.
   const quote = quoteStay(
