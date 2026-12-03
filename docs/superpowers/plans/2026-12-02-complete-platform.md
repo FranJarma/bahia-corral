@@ -1,3 +1,5 @@
+> **Antecedente sustituido el 3/12/2026.** Usar [el documento vigente](2026-12-03-complete-platform.md). Las exclusiones, tareas y decisiones de este archivo se conservan como historia y no definen el alcance actual.
+
 # Plataforma completa Bahía Corral Implementation Plan
 
 > **For agentic workers:** Use superpowers:executing-plans to implement this plan task-by-task after reviewing the design. Steps use checkbox syntax for tracking. No execution method, implementation, merge or production release is approved by this planning document alone.

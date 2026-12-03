@@ -1,3 +1,5 @@
+> **Antecedente sustituido el 3/12/2026.** Usar [el documento vigente](2026-12-03-complete-platform-design.md). Las exclusiones, tareas y decisiones de este archivo se conservan como historia y no definen el alcance actual.
+
 # Bahía Corral: diseño para completar la plataforma
 
 **Fecha:** 2 de diciembre de 2026.
