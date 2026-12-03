@@ -25,3 +25,10 @@ Task 2: in progress. Se incorporan primero los tests preparados localmente para 
 Task 2: RED observado en run 144, commit 4aa7119. El endpoint devuelve 400 porque exige reference; el nuevo flujo por correo no existe. Se integra el paquete local revisado, conservando el migrador nuevo y las correcciones del checkout de main. No se sobrescriben README/AGENTS con las versiones antiguas del paquete.
 
 Dependencia externa: Vercel no tiene RESEND_API_KEY ni RESEND_FROM_EMAIL configurados para Preview. Se consultó a Francisco por la cuenta; los simuladores quedan únicamente en CI con base local descartable. El envío real continúa pendiente hasta configurar y verificar el dominio/remitente.
+
+Task 2: integración y calidad verdes en run 146, commit 637d5e4. La instalación del navegador sigue pendiente; todavía no se marca completa la tarea.
+
+Ruling: preparar las pruebas de Task 3 mientras se resuelve la instalación del navegador en CI — los casos de datos y RLS son independientes del renderizado — si hay una regresión visual se detectará en el cierre del lote, y no se declarará validada antes.
+Ruling: continuar por el conector de GitHub tras cambiar los permisos del entorno — la terminal falla al preparar el sandbox por una ruta POSIX incompatible con Windows y la escritura local también falla — los commits remotos y este registro son la evidencia; no se intenta ejecución sin sandbox.
+
+Task 3: in progress. RED preparado para perfil completo, documento textual, campos requeridos en servidor, históricos incompletos, snapshots por estadía, acompañantes, cupos y permisos.
