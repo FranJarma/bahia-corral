@@ -651,7 +651,13 @@ it('envía a Mercado Pago el alojamiento y el nombre del contacto actual en luga
     holdId: hold.holdId,
     checkoutToken: hold.checkoutToken,
     origin: 'WEB',
-    contact: { ...guestPersonalData, firstName: 'Persona', lastName: 'Reservante', email, phone: '3870000000' },
+    contact: {
+      ...guestPersonalData,
+      firstName: 'Persona',
+      lastName: 'Reservante',
+      email,
+      phone: '3870000000',
+    },
   });
   const payloads: Array<{ description: string; items: Array<{ title: string }> }> = [];
   vi.stubGlobal('fetch', async (_url: RequestInfo | URL, init?: RequestInit) => {

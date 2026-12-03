@@ -8,9 +8,9 @@ import {
   successJson,
 } from '@/infrastructure/http/route';
 import { startCheckout } from '@/modules/availability/application/holds';
+import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
 import { getAdminActor } from '@/modules/identity-access/application/admin-actor';
 import { requirePermission } from '@/modules/identity-access/domain/permissions';
-import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
 import { attachGuestToHold } from '@/modules/reservations/application/attach-guest';
 import { confirmReservation } from '@/modules/reservations/application/confirm-reservation';
 import { listReservations } from '@/modules/reservations/application/list-reservations';

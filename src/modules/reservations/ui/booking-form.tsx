@@ -171,7 +171,11 @@ export function BookingForm({
         country: current.contact.country ?? '',
       });
     }
-    setStep(current.reservationId && guestProfileSchema.safeParse(current.contact).success ? 'PAYMENT' : 'CONTACT');
+    setStep(
+      current.reservationId && guestProfileSchema.safeParse(current.contact).success
+        ? 'PAYMENT'
+        : 'CONTACT',
+    );
     if (showNotice) setNotice('Retomamos tu reserva en curso. El plazo original se mantiene.');
   }, []);
   const closeCheckout = useCallback((outcome?: CheckoutOutcome) => {
@@ -763,7 +767,12 @@ export function BookingForm({
                   placeholder="Tu teléfono"
                 />
               </ValidatedLabel>
-              <GuestProfileFields value={personal} onChange={(field, value) => setPersonal((current) => ({ ...current, [field]: value }))} />
+              <GuestProfileFields
+                value={personal}
+                onChange={(field, value) =>
+                  setPersonal((current) => ({ ...current, [field]: value }))
+                }
+              />
               <p className="text-[11px] leading-6 text-muted">
                 Al continuar, aceptás las{' '}
                 <Link className="underline" href="/terminos-y-condiciones">

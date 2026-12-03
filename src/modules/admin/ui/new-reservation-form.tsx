@@ -163,7 +163,10 @@ export function NewReservationForm({
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
       </div>
-      <GuestProfileFields value={personal} onChange={(field, value) => setPersonal((current) => ({ ...current, [field]: value }))} />
+      <GuestProfileFields
+        value={personal}
+        onChange={(field, value) => setPersonal((current) => ({ ...current, [field]: value }))}
+      />
       <label className="flex items-center gap-3 text-sm font-semibold">
         <input
           type="checkbox"

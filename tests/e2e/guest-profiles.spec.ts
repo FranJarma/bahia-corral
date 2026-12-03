@@ -10,7 +10,9 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const day = width === 1280 ? '01' : '03';
     const next = width === 1280 ? '02' : '04';
-    await page.goto('/reservar?alojamiento=cabana-3&checkin=2037-04-' + day + '&checkout=2037-04-' + next);
+    await page.goto(
+      '/reservar?alojamiento=cabana-3&checkin=2037-04-' + day + '&checkout=2037-04-' + next,
+    );
     await page.getByRole('button', { name: 'Continuar', exact: true }).first().click();
     await expect(page.getByLabel(/^Domicilio/)).toBeVisible();
     await page.getByLabel(/^Nombre/).fill('Persona');
@@ -24,26 +26,48 @@ for (const width of [1280, 390]) {
     await page.getByLabel(/^Provincia/).fill('Salta');
     await page.getByLabel(/^País/).fill('Argentina');
     await page.getByRole('button', { name: 'Continuar a pago', exact: true }).first().click();
-    await expect(page.getByRole('heading', { name: 'Elegí cómo pagar', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Elegí cómo pagar', exact: true }),
+    ).toBeVisible();
     const result = await (await page.request.get('/api/public/checkout/session')).json();
     expect(result.checkout.contact.documentNumber).toBe('00123456');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: info.outputPath('guest-profile-' + width + '.png'), fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({
+      path: info.outputPath('guest-profile-' + width + '.png'),
+      fullPage: true,
+    });
   });
 }
 
-test('administra los alojados de una estadía sin asumir que se aloja el titular', async ({ page, baseURL }) => {
+test('administra los alojados de una estadía sin asumir que se aloja el titular', async ({
+  page,
+  baseURL,
+}) => {
   await page.context().setExtraHTTPHeaders({ Origin: baseURL! });
   const login = await page.request.post('/api/auth/sign-in/username', {
     data: { username: process.env.E2E_USERNAME, password: process.env.E2E_PASSWORD },
   });
   expect(login.ok()).toBe(true);
   const unit = (await (await page.request.get('/api/public/units?slug=cabana-2')).json()).unit;
-  const created = await page.request.post('/api/admin/reservations', { data: {
-    unitId: unit.id, checkin: '2038-08-01', checkout: '2038-08-02', adults: 2, childAges: [],
-    contact: { ...guestPersonalData, firstName: 'Titular', lastName: 'Prueba', phone: '3870000000', email: 'occupants-' + randomUUID() + '@example.com' },
-    confirmWithoutDeposit: false,
-  } });
+  const created = await page.request.post('/api/admin/reservations', {
+    data: {
+      unitId: unit.id,
+      checkin: '2038-08-01',
+      checkout: '2038-08-02',
+      adults: 2,
+      childAges: [],
+      contact: {
+        ...guestPersonalData,
+        firstName: 'Titular',
+        lastName: 'Prueba',
+        phone: '3870000000',
+        email: 'occupants-' + randomUUID() + '@example.com',
+      },
+      confirmWithoutDeposit: false,
+    },
+  });
   expect(created.status(), await created.text()).toBe(201);
   const { reservationId } = await created.json();
   await page.goto('/admin/reservas/' + reservationId);
@@ -53,7 +77,9 @@ test('administra los alojados de una estadía sin asumir que se aloja el titular
   await companion.getByLabel(/^Nombre/).fill('Acompañante');
   await companion.getByLabel(/^Apellido/).fill('Sin cuenta');
   await page.getByRole('button', { name: 'Guardar huéspedes', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Huéspedes de la estadía guardados' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Huéspedes de la estadía guardados' }),
+  ).toBeVisible();
   const result = await (await page.request.get('/api/admin/reservations/' + reservationId)).json();
   expect(result.guestData.occupants).toHaveLength(2);
   expect(result.guestData.occupants[1].profile.email).toBeNull();

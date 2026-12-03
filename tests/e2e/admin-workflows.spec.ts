@@ -44,7 +44,13 @@ test('altas y ediciones reales con control de permisos', async ({ page, baseURL 
     ).status(),
   ).toBe(200);
   const g = await request.post('/api/admin/guests', {
-    data: { ...guestPersonalData, firstName: 'Persona', lastName: 'Prueba', phone: '3870000000', email: '' },
+    data: {
+      ...guestPersonalData,
+      firstName: 'Persona',
+      lastName: 'Prueba',
+      phone: '3870000000',
+      email: '',
+    },
   });
   expect(g.status()).toBe(201);
   const guest = (await g.json()).guest;

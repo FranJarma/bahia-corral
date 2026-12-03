@@ -34,11 +34,7 @@ export async function attachGuestToHold(
 ): Promise<{ reservationId: string; reference: string }> {
   const contact = guestProfileSchema.parse(input.contact);
   const snapshot = guestContactSnapshot(contact);
-  if (
-    !contact.firstName.trim() ||
-    !contact.lastName.trim() ||
-    !contact.phone.trim()
-  )
+  if (!contact.firstName.trim() || !contact.lastName.trim() || !contact.phone.trim())
     throw new Error('Nombre, apellido y teléfono son obligatorios');
   if (input.origin === 'WEB' && !/^\S+@\S+\.\S+$/.test(contact.email ?? ''))
     throw new Error('Se necesita email para la reserva web');

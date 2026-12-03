@@ -39,7 +39,13 @@ for (const width of [1280, 390]) {
         data: {
           holdId: hold.holdId,
           checkoutToken: hold.checkoutToken,
-          contact: { ...guestPersonalData, firstName: 'Persona', lastName: 'Recuperación', email, phone: '3870000000' },
+          contact: {
+            ...guestPersonalData,
+            firstName: 'Persona',
+            lastName: 'Recuperación',
+            email,
+            phone: '3870000000',
+          },
         },
       });
       expect(identified.status(), await identified.text()).toBe(201);

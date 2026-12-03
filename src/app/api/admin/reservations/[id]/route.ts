@@ -7,7 +7,10 @@ import {
   jsonInput,
   successJson,
 } from '@/infrastructure/http/route';
-import { getReservationOccupants, saveReservationOccupants } from '@/modules/guests/application/reservation-occupants';
+import {
+  getReservationOccupants,
+  saveReservationOccupants,
+} from '@/modules/guests/application/reservation-occupants';
 import { occupantInputSchema } from '@/modules/guests/domain/guest-profile';
 import { getAdminActor } from '@/modules/identity-access/application/admin-actor';
 import { requirePermission } from '@/modules/identity-access/domain/permissions';

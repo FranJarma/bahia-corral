@@ -93,7 +93,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Instalar Chromium headless
+        timeout-minutes: 5
+        run: npx playwright install --only-shell chromium
       - run: npm run db:migrate
       - run: npm run db:seed
       - run: npx tsx scripts/seed-e2e.ts

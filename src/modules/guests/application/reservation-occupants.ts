@@ -29,8 +29,10 @@ export async function getReservationOccupants(
         guest_snapshot: ReservationGuestData['booker'];
         adults: number;
         child_ages: number[];
-      }>(await tx.execute(sql`SELECT guest_snapshot,adults,child_ages FROM reservations
-        WHERE tenant_id=${actor.tenantId} AND id=${reservationId}`));
+      }>(
+        await tx.execute(sql`SELECT guest_snapshot,adults,child_ages FROM reservations
+        WHERE tenant_id=${actor.tenantId} AND id=${reservationId}`),
+      );
       if (!reservation)
         throw new DomainError('RESERVATION_NOT_AVAILABLE', 'La reserva no está disponible.', 404);
       const occupants = resultRows<{
@@ -38,8 +40,10 @@ export async function getReservationOccupants(
         kind: OccupantSnapshot['kind'];
         role: OccupantSnapshot['role'];
         profile_snapshot: OccupantSnapshot['profile'];
-      }>(await tx.execute(sql`SELECT id,kind,role,profile_snapshot FROM reservation_occupants
-        WHERE tenant_id=${actor.tenantId} AND reservation_id=${reservationId} ORDER BY position`));
+      }>(
+        await tx.execute(sql`SELECT id,kind,role,profile_snapshot FROM reservation_occupants
+        WHERE tenant_id=${actor.tenantId} AND reservation_id=${reservationId} ORDER BY position`),
+      );
       return {
         booker: reservation.guest_snapshot,
         adults: reservation.adults,
@@ -72,7 +76,8 @@ export async function saveReservationOccupants(
       throw new DomainError('RESERVATION_NOT_AVAILABLE', 'La reserva no está disponible.', 404);
     if (
       occupants.filter((person) => person.kind === 'ADULT').length > reservation.adults ||
-      occupants.filter((person) => person.kind === 'CHILD').length > reservation.child_ages.length ||
+      occupants.filter((person) => person.kind === 'CHILD').length >
+        reservation.child_ages.length ||
       occupants.filter((person) => person.role === 'BOOKER').length > 1
     )
       throw new DomainError(

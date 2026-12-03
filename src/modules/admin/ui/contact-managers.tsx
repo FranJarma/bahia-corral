@@ -181,7 +181,13 @@ function ContactManager({
               );
             })}
           </div>
-          {guests && <GuestProfileFields value={draft} required={!editing} onChange={(field, value) => setDraft((current) => ({ ...current, [field]: value }))} />}
+          {guests && (
+            <GuestProfileFields
+              value={draft}
+              required={!editing}
+              onChange={(field, value) => setDraft((current) => ({ ...current, [field]: value }))}
+            />
+          )}
           {!guests && (
             <>
               <label className="public-form-label">

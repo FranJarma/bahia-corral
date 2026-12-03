@@ -60,7 +60,13 @@ async function pending(email: string, day: number) {
     holdId: hold.holdId,
     checkoutToken: hold.checkoutToken,
     origin: 'WEB',
-    contact: { ...guestPersonalData, firstName: 'Persona', lastName: 'Prueba', email, phone: '3870000000' },
+    contact: {
+      ...guestPersonalData,
+      firstName: 'Persona',
+      lastName: 'Prueba',
+      email,
+      phone: '3870000000',
+    },
   });
   return { ...hold, ...reservation };
 }

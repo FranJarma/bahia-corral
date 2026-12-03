@@ -25,7 +25,11 @@ export type GuestPersonalData = {
 };
 const optionalText = (maximum: number) => z.string().trim().max(maximum).nullable().optional();
 export const editableGuestSchema = guestProfileSchema.extend({
-  documentType: z.union([z.enum(documentTypes), z.literal('')]).nullable().optional().transform((value) => value || null),
+  documentType: z
+    .union([z.enum(documentTypes), z.literal('')])
+    .nullable()
+    .optional()
+    .transform((value) => value || null),
   documentNumber: optionalText(40),
   address: optionalText(240),
   nationality: optionalText(100),
@@ -37,7 +41,10 @@ export const occupantInputSchema = z.object({
   role: z.enum(['BOOKER', 'COMPANION']),
   profile: editableGuestSchema.extend({
     phone: optionalText(40),
-    email: z.union([z.email(), z.literal('')]).nullable().optional(),
+    email: z
+      .union([z.email(), z.literal('')])
+      .nullable()
+      .optional(),
   }),
 });
 export type OccupantInput = z.infer<typeof occupantInputSchema>;
