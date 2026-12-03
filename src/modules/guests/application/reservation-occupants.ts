@@ -28,10 +28,11 @@ export async function getReservationOccupants(
       const [reservation] = resultRows<{
         guest_snapshot: ReservationGuestData['booker'];
         adults: number;
+        occupants_revision: number;
         child_ages: number[];
       }>(
-        await tx.execute(sql`SELECT guest_snapshot,adults,child_ages FROM reservations
-        WHERE tenant_id=${actor.tenantId} AND id=${reservationId}`),
+        await tx.execute(sql`SELECT guest_snapshot,adults,child_ages,occupants_revision FROM reservations
+        WHERE tenant_id=${actor.tenantId} AND id=${reservationId} FOR SHARE`),
       );
       if (!reservation)
         throw new DomainError('RESERVATION_NOT_AVAILABLE', 'La reserva no está disponible.', 404);
@@ -45,6 +46,7 @@ export async function getReservationOccupants(
         WHERE tenant_id=${actor.tenantId} AND reservation_id=${reservationId} ORDER BY position`),
       );
       return {
+        revision: reservation.occupants_revision,
         booker: reservation.guest_snapshot,
         adults: reservation.adults,
         children: reservation.child_ages.length,
@@ -63,17 +65,21 @@ export async function saveReservationOccupants(
   actor: AdminActor,
   reservationId: string,
   raw: unknown,
-): Promise<void> {
+  expectedRevision: number,
+): Promise<number> {
   requirePermission(actor.role, 'reservations:write');
+  z.number().int().nonnegative().parse(expectedRevision);
   const occupants = z.array(occupantInputSchema).max(50).parse(raw);
   const ctx = { tenantId: actor.tenantId, actorId: actor.userId, actorType: 'USER' as const };
-  await runTenantTx(ctx, async (tx) => {
-    const [reservation] = resultRows<{ adults: number; child_ages: number[] }>(
-      await tx.execute(sql`SELECT adults,child_ages FROM reservations
+  return runTenantTx(ctx, async (tx) => {
+    const [reservation] = resultRows<{ adults: number; child_ages: number[]; occupants_revision: number }>(
+      await tx.execute(sql`SELECT adults,child_ages,occupants_revision FROM reservations
         WHERE tenant_id=${actor.tenantId} AND id=${reservationId} FOR UPDATE`),
     );
     if (!reservation)
       throw new DomainError('RESERVATION_NOT_AVAILABLE', 'La reserva no está disponible.', 404);
+    if (reservation.occupants_revision !== expectedRevision)
+      throw new DomainError('OCCUPANTS_CONFLICT', 'Otra persona modificó la estadía. Conservá tus cambios y revisá el padrón actualizado antes de guardar.');
     if (
       occupants.filter((person) => person.kind === 'ADULT').length > reservation.adults ||
       occupants.filter((person) => person.kind === 'CHILD').length >
@@ -97,6 +103,7 @@ export async function saveReservationOccupants(
         VALUES(${actor.tenantId},${reservationId},${position},${person.kind},${person.role},
           ${JSON.stringify({ ...snapshot, phone: snapshot.phone || null, email: snapshot.email || null })}::jsonb,${actor.userId})`);
     }
+    await tx.execute(sql`UPDATE reservations SET occupants_revision=occupants_revision+1 WHERE tenant_id=${actor.tenantId} AND id=${reservationId}`);
     await appendAuditEvent(tx, {
       ...ctx,
       entity: 'reservation',
@@ -105,5 +112,6 @@ export async function saveReservationOccupants(
       changes: { count: String(occupants.length) },
       correlationId: randomUUID(),
     });
+    return reservation.occupants_revision + 1;
   });
 }

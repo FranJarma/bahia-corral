@@ -65,3 +65,5 @@ Final: minor (deferred): la falta de configuración del proveedor puede preceder
 Final: Ruling: módulos 5–24 y sus casos financieros/inventarios/exportación continúan fuera de esta entrega — el lote autorizado es 1–4 — no declarar terminado todo el prototipo.
 Final: Ruling: correo real, cabeceras del proxy y proveedor externo deben validarse en su entorno — las fixtures de CI no acreditan esas integraciones — mantenerlas pendientes con evidencia concreta.
 Final: Ruling: no atribuir comparación visual exacta ni validación con lector de pantalla a las pruebas de viewport — se consultó Figma y se conservaron componentes/tokens — esas verificaciones manuales no están acreditadas.
+
+Final: RED observado en run 164, commit 1b02bb5: siete regresiones nuevas fallan y 81 pruebas de integración previas pasan. En navegador, dos logout conservan indebidamente el checkout y dos pestañas registran en la reserva incorrecta (tres fallos; 39 pasan). El fallo de publicación por hidratación se confirmó con el cuerpo recibido en run 162. Se aplica la única pasada de correcciones y se exige suite completa verde.

@@ -63,10 +63,12 @@ export function ReservationOccupants({ reservationId }: { reservationId: string 
       const response = await fetch('/api/admin/reservations/' + reservationId, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'occupants', occupants: people }),
+        body: JSON.stringify({ action: 'occupants', occupants: people, expectedRevision: data?.revision }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json()) as { error?: string; revision?: number };
       if (!response.ok) throw new Error(result.error ?? 'No se pudieron guardar los huéspedes.');
+      if (typeof result.revision !== 'number') throw new Error('No se pudo verificar la revisión guardada.');
+      setData((current) => current ? { ...current, revision: result.revision! } : current);
       setMessage('Huéspedes de la estadía guardados.');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudieron guardar los huéspedes.');

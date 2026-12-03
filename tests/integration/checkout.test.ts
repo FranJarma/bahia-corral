@@ -68,6 +68,7 @@ beforeAll(async () => {
   await db.unsafe(readFileSync(resolve('drizzle/0004-checkout-contact.sql'), 'utf8'));
   await db.unsafe(readFileSync(resolve('drizzle/0007-guest-profiles.sql'), 'utf8'));
   await db.unsafe(readFileSync(resolve('drizzle/0008-policies.sql'), 'utf8'));
+  await db.unsafe(readFileSync(resolve('drizzle/0009-foundation-safety.sql'), 'utf8'));
   await seedTestPolicies(db, tenantId);
   await db`CREATE ROLE checkout_runtime LOGIN PASSWORD 'test_checkout_password' NOSUPERUSER NOBYPASSRLS`;
   await db`GRANT USAGE ON SCHEMA public TO checkout_runtime`;

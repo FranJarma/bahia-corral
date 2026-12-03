@@ -31,7 +31,7 @@ export async function recoverEmailCheckout(
       SELECT h.id,h.reservation_id FROM reservation_holds h
         JOIN reservations r ON r.tenant_id=h.tenant_id AND r.id=h.reservation_id
         JOIN guests g ON g.tenant_id=r.tenant_id AND g.id=r.guest_id
-      WHERE h.tenant_id=${ctx.tenantId} AND lower(g.email)=${email}
+      WHERE h.tenant_id=${ctx.tenantId} AND r.access_email=${email}
         AND r.status='PENDING_CONFIRMATION'
         AND (h.status IN ('VERIFYING','UNCERTAIN') OR (h.status='ACTIVE' AND h.expires_at>now()))
         ${reference ? sql`AND r.reference=${reference}` : sql``}

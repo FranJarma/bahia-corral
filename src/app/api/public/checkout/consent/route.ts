@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     return successJson(
       await getCheckoutPolicy(
         { tenantId, actorId: 'public-checkout', actorType: 'SYSTEM' },
-        request.cookies.get(CHECKOUT_COOKIE)?.value ?? '',
+        request.headers.get('x-bahia-checkout-token') ?? request.cookies.get(CHECKOUT_COOKIE)?.value ?? '',
       ),
     );
   } catch (error) {

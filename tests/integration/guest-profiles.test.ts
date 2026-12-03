@@ -173,7 +173,7 @@ it('no incorpora al titular automáticamente y permite acompañantes sin cuenta 
       profile: { ...profile, firstName: 'Acompañante', email: undefined },
     },
     { kind: 'CHILD', role: 'COMPANION', profile: { firstName: 'Menor', lastName: 'Prueba' } },
-  ]);
+  ], 0);
   const result = await getReservationOccupants(actor(), first.reservationId);
   expect(result.occupants).toHaveLength(2);
   expect(result.occupants.map((person) => person.role)).toEqual(['COMPANION', 'COMPANION']);
@@ -188,9 +188,9 @@ it('rechaza exceder las personas reservadas y no altera otro registro de ocupant
     role: 'COMPANION',
     profile: { firstName: 'Persona', lastName: 'Prueba' },
   };
-  await saveReservationOccupants(actor(), first.reservationId, [person]);
+  await saveReservationOccupants(actor(), first.reservationId, [person], 0);
   await expect(
-    saveReservationOccupants(actor(), first.reservationId, [person, person, person, person]),
+    saveReservationOccupants(actor(), first.reservationId, [person, person, person, person], 1),
   ).rejects.toThrow();
   expect((await getReservationOccupants(actor(), first.reservationId)).occupants).toHaveLength(1);
 });
@@ -204,7 +204,7 @@ it('aplica permisos y aislamiento por tenant al padrón de una reserva', async (
     getReservationOccupants({ ...actor(), tenantId: other.id }, reservation.reservationId),
   ).rejects.toThrow();
   await expect(
-    saveReservationOccupants({ ...actor(), role: 'CLEANING' }, reservation.reservationId, []),
+    saveReservationOccupants({ ...actor(), role: 'CLEANING' }, reservation.reservationId, [], 0),
   ).rejects.toThrow();
   expect((await getReservationOccupants(actor(), reservation.reservationId)).occupants).toEqual([]);
 });

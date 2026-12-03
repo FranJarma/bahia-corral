@@ -66,6 +66,7 @@ export type OccupantSnapshot = {
   };
 };
 export type ReservationGuestData = {
+  revision: number;
   booker: OccupantSnapshot['profile'] | null;
   occupants: OccupantSnapshot[];
   adults: number;

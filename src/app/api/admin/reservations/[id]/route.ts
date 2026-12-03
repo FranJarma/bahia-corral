@@ -20,7 +20,7 @@ import { modifyReservation } from '@/modules/reservations/application/modify-res
 import { transitionReservation } from '@/modules/reservations/application/transition-reservation';
 
 const command = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('occupants'), occupants: z.array(occupantInputSchema).max(50) }),
+  z.object({ action: z.literal('occupants'), occupants: z.array(occupantInputSchema).max(50), expectedRevision: z.number().int().nonnegative() }),
   z.object({ action: z.literal('confirm-exception'), reason: z.string().trim().min(3) }),
   z.object({ action: z.literal('checkin') }),
   z.object({ action: z.literal('checkout') }),
@@ -60,8 +60,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const ctx = { tenantId: actor.tenantId, actorId: actor.userId, actorType: 'USER' as const };
     switch (body.action) {
       case 'occupants':
-        await saveReservationOccupants(actor, id, body.occupants);
-        break;
+        return successJson({ updated: true, revision: await saveReservationOccupants(actor, id, body.occupants, body.expectedRevision) });
       case 'confirm-exception':
         await confirmReservation(ctx, {
           reservationId: id,

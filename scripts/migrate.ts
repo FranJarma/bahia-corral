@@ -11,7 +11,7 @@ async function main() {
     .filter((filename) => /^\d{4}-[a-z0-9-]+\.sql$/.test(filename))
     .sort()
     .map((filename) => {
-      const source = readFileSync(resolve('drizzle', filename), 'utf8');
+      const source = readFileSync(resolve('drizzle', filename), 'utf8').replace(/\r\n/g, '\n');
       return { filename, source, checksum: createHash('sha256').update(source).digest('hex') };
     });
   const numbers = migrations.map((migration) => migration.filename.slice(0, 4));

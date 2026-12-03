@@ -11,3 +11,5 @@ export type PolicyVersion = { id: string; text: string; publishedAt: string };
 export function matchesPolicyVersion(expected: string | null, accepted: string | null): boolean {
   return Boolean(expected && expected === accepted);
 }
+
+export type PolicyDraft = { text: string; revision: number; basedOnVersionId: string | null; updatedAt: string };

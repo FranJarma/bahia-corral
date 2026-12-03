@@ -173,7 +173,7 @@ export async function listEmailReservations(token: string): Promise<EmailReserva
     FROM reservations r JOIN guests g ON g.tenant_id=r.tenant_id AND g.id=r.guest_id
       JOIN accommodation_units u ON u.tenant_id=r.tenant_id AND u.id=r.unit_id
       JOIN stay_quotes q ON q.tenant_id=r.tenant_id AND q.id=r.quote_id
-    WHERE r.tenant_id=${ctx.tenantId} AND lower(g.email)=${email} AND r.status<>'NOT_COMPLETED'
+    WHERE r.tenant_id=${ctx.tenantId} AND r.access_email=${email} AND r.status<>'NOT_COMPLETED'
     ORDER BY CASE WHEN r.checkin>=CURRENT_DATE THEN 0 ELSE 1 END,r.checkin,r.created_at DESC LIMIT 100`),
     ),
   );

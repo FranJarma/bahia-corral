@@ -8,10 +8,12 @@ import { ValidatedLabel } from '@/modules/shared-ui/validated-label';
 
 type PolicyData = { policy: PolicyVersion; accepted: boolean; acceptedAt: string | null };
 export function PoliciesStep({
+  checkoutToken,
   disabled,
   onReadyChange,
   onAccepted,
 }: {
+  checkoutToken: string;
   disabled: boolean;
   onReadyChange: (ready: boolean) => void;
   onAccepted: () => void;
@@ -21,8 +23,11 @@ export function PoliciesStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
+    setData(null);
+    setChecked(false);
+    setError('');
     const controller = new AbortController();
-    fetch('/api/public/checkout/consent', { signal: controller.signal, cache: 'no-store' })
+    fetch('/api/public/checkout/consent', { headers: { 'x-bahia-checkout-token': checkoutToken }, signal: controller.signal, cache: 'no-store' })
       .then(async (response) => {
         const result = (await response.json()) as PolicyData & { error?: string };
         if (!response.ok) throw new Error(result.error ?? 'No se pudieron cargar las políticas.');
@@ -33,7 +38,7 @@ export function PoliciesStep({
           setError(cause instanceof Error ? cause.message : 'No se pudieron cargar las políticas.');
       });
     return () => controller.abort();
-  }, []);
+  }, [checkoutToken]);
   const ready = Boolean(data && (data.accepted || checked) && !busy && !disabled);
   useEffect(() => {
     onReadyChange(ready);
@@ -51,7 +56,7 @@ export function PoliciesStep({
       const response = await fetch('/api/public/checkout/consent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ policyVersionId: data.policy.id, accepted: true }),
+        body: JSON.stringify({ checkoutToken, policyVersionId: data.policy.id, accepted: true }),
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? 'No se pudo registrar la aceptación.');

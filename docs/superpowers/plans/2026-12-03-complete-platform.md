@@ -29,7 +29,7 @@
 - Nuevos cobros usan una sola solución Macro elegida. Conservar proveedor e identificadores históricos de MP.
 - El alcance incluye editor acotado del sitio, galerías, catálogo/reservas de servicios, carta/restaurante, promociones y gestión comercial de eventos. Las exclusiones antiguas contrarias quedaron reemplazadas.
 - Conservar credenciales y PII fuera del repo, logs y datos de demostración.
-- Migraciones separadas del build. La numeración 0006–0020 es una reserva propuesta contra el main inspeccionado: al ejecutar Task 1/2, verificar colisiones y actualizar este plan antes de crear archivos. Nunca renombrar una migración ya aplicada.
+- Migraciones separadas del build. La numeración 0006–0021 es una reserva propuesta contra el main inspeccionado: al ejecutar Task 1/2, verificar colisiones y actualizar este plan antes de crear archivos. Nunca renombrar una migración ya aplicada.
 - Los identificadores/tipos compartidos se fijan en las Interfaces de su tarea. Modificar el contrato y sus consumidores juntos, sin reimplementar cálculos en UI.
 - Cada tarea registra sus evidencias y hace un commit revisable; no marcar funciones listas desde presencia de archivos o de una pantalla.
 
@@ -154,10 +154,12 @@ expect(paymentWithoutConsent.status).toBe(409); expect(legacy.acceptedAt).toBeNu
 - [ ] **Step 5 — Verificar la entrega:** npx playwright test tests/e2e/consent.spec.ts; regresión de recuperación y confirmación manual sin seña. Resultado esperado: casos críticos y regresiones pasan; requisitos externos sin prueba permanecen pendientes.
 - [ ] **Step 6 — Commit y memoria:** agregar solo archivos de esta entrega, revisar diff y registrar un commit descriptivo. Actualizar `docs/project-context.md` con pruebas/commit/pendientes; no incluir secretos ni artefactos locales.
 
+La migración `0009-foundation-safety.sql` completa las correcciones de las tareas 1–4 (identidad por reserva, revisión de ocupantes y borrador de políticas). Las numeraciones posteriores eran reservadas, no aplicadas, y se desplazan una posición. Ver el registro de ejecución.
+
 ## Task 5: Carga segura de imágenes públicas y separación de comprobantes
 
 **Files:**
-- Crear: `drizzle/0009-public-media.sql`, `src/modules/media/domain/public-image.ts`, `src/modules/media/application/public-images.ts`, `src/modules/media/ui/image-uploader.tsx`, `src/infrastructure/storage/image-processor.ts`, `src/app/api/admin/public-media/route.ts`, `src/app/api/admin/public-media/[id]/complete/route.ts`, `tests/unit/public-images.test.ts`, `tests/integration/public-media.test.ts`.
+- Crear: `drizzle/0010-public-media.sql`, `src/modules/media/domain/public-image.ts`, `src/modules/media/application/public-images.ts`, `src/modules/media/ui/image-uploader.tsx`, `src/infrastructure/storage/image-processor.ts`, `src/app/api/admin/public-media/route.ts`, `src/app/api/admin/public-media/[id]/complete/route.ts`, `tests/unit/public-images.test.ts`, `tests/integration/public-media.test.ts`.
 - Modificar: `src/infrastructure/storage/storage-port.ts`, `src/infrastructure/storage/storage-validation.ts`, `src/modules/identity-access/domain/permissions.ts`, `package.json`, `package-lock.json`, `.env.example`, `next.config.ts`.
 - Test: `tests/unit/public-images.test.ts`, `tests/integration/public-media.test.ts`.
 
@@ -179,7 +181,7 @@ expect(receiptAsCover.status).toBe(409); expect(completed.id).toBe(repeatedCompl
 ## Task 6: Alojamientos y galerías desde una fuente operativa
 
 **Files:**
-- Crear: `drizzle/0010-accommodation-galleries.sql`, `src/modules/accommodations/application/manage-unit-media.ts`, `src/modules/accommodations/application/get-public-units.ts`, `tests/integration/accommodation-content.test.ts`, `tests/e2e/accommodation-content.spec.ts`.
+- Crear: `drizzle/0011-accommodation-galleries.sql`, `src/modules/accommodations/application/manage-unit-media.ts`, `src/modules/accommodations/application/get-public-units.ts`, `tests/integration/accommodation-content.test.ts`, `tests/e2e/accommodation-content.spec.ts`.
 - Modificar: `src/modules/accommodations/application/manage-units.ts`, `src/modules/accommodations/ui/unit-catalog.tsx`, `src/modules/accommodations/ui/accommodation-gallery.tsx`, `src/modules/admin/ui/accommodation-manager.tsx`, `src/app/alojamientos/[slug]/page.tsx`, `src/app/alojamientos/page.tsx`, `src/app/api/public/units/route.ts`, `scripts/migrate.ts`, `scripts/seed.ts`.
 - Test: `tests/integration/accommodation-content.test.ts`, `tests/e2e/accommodation-content.spec.ts`.
 
@@ -201,7 +203,7 @@ expect(publicGallery.map(p=>p.id)).toEqual(savedOrder); expect(publishedUnits).t
 ## Task 7: Descuentos y promociones de alojamiento con snapshot
 
 **Files:**
-- Crear: `drizzle/0011-pricing-promotions.sql`, `src/modules/pricing/domain/promotions.ts`, `src/modules/pricing/application/manage-promotions.ts`, `src/modules/pricing/ui/promotions-manager.tsx`, `src/app/api/admin/promotions/route.ts`, `tests/unit/promotions.test.ts`, `tests/integration/promotions.test.ts`.
+- Crear: `drizzle/0012-pricing-promotions.sql`, `src/modules/pricing/domain/promotions.ts`, `src/modules/pricing/application/manage-promotions.ts`, `src/modules/pricing/ui/promotions-manager.tsx`, `src/app/api/admin/promotions/route.ts`, `tests/unit/promotions.test.ts`, `tests/integration/promotions.test.ts`.
 - Modificar: `src/modules/pricing/domain/pricing-engine.ts`, `src/modules/pricing/application/get-quote.ts`, `src/modules/admin/ui/rates-table.tsx`, `src/app/admin/(protected)/tarifas/page.tsx`, `scripts/migrate.ts`.
 - Test: `tests/unit/promotions.test.ts`, `tests/integration/promotions.test.ts`.
 
@@ -223,7 +225,7 @@ expect(quote.totalCents).toBe(12600000n); expect(quote.depositCents).toBe(630000
 ## Task 8: Catálogo de servicios y condiciones incluidas
 
 **Files:**
-- Crear: `drizzle/0012-service-catalog.sql`, `src/modules/service-bookings/domain/service.ts`, `src/modules/service-bookings/application/manage-services.ts`, `src/modules/service-bookings/application/get-public-services.ts`, `src/modules/service-bookings/ui/service-settings.tsx`, `src/app/admin/(protected)/servicios/page.tsx`, `src/app/api/admin/services/route.ts`, `src/app/api/public/services/route.ts`, `tests/integration/service-catalog.test.ts`.
+- Crear: `drizzle/0013-service-catalog.sql`, `src/modules/service-bookings/domain/service.ts`, `src/modules/service-bookings/application/manage-services.ts`, `src/modules/service-bookings/application/get-public-services.ts`, `src/modules/service-bookings/ui/service-settings.tsx`, `src/app/admin/(protected)/servicios/page.tsx`, `src/app/api/admin/services/route.ts`, `src/app/api/public/services/route.ts`, `tests/integration/service-catalog.test.ts`.
 - Modificar: `src/modules/admin/ui/admin-navigation.tsx`, `src/modules/identity-access/domain/permissions.ts`, `src/app/experiencias/page.tsx`, `scripts/seed.ts`, `scripts/migrate.ts`.
 - Test: `tests/integration/service-catalog.test.ts`.
 
@@ -245,7 +247,7 @@ expect(cava.minimumChargeCents).toBe(10000000n); expect(includedCardio.requiresP
 ## Task 9: Disponibilidad por intervalos y reservas de servicios
 
 **Files:**
-- Crear: `drizzle/0013-service-bookings.sql`, `src/modules/service-bookings/domain/capacity.ts`, `src/modules/service-bookings/application/search-slots.ts`, `src/modules/service-bookings/application/reserve-service.ts`, `src/modules/service-bookings/application/modify-service-booking.ts`, `src/modules/service-bookings/application/manage-blocks.ts`, `tests/unit/service-capacity.test.ts`, `tests/integration/service-capacity.test.ts`.
+- Crear: `drizzle/0014-service-bookings.sql`, `src/modules/service-bookings/domain/capacity.ts`, `src/modules/service-bookings/application/search-slots.ts`, `src/modules/service-bookings/application/reserve-service.ts`, `src/modules/service-bookings/application/modify-service-booking.ts`, `src/modules/service-bookings/application/manage-blocks.ts`, `tests/unit/service-capacity.test.ts`, `tests/integration/service-capacity.test.ts`.
 - Modificar: `scripts/migrate.ts`.
 - Test: `tests/unit/service-capacity.test.ts`, `tests/integration/service-capacity.test.ts`.
 
@@ -267,7 +269,7 @@ expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1); expect(active
 ## Task 10: Eventos, presupuestos y bloqueos comerciales
 
 **Files:**
-- Crear: `drizzle/0014-commercial-events.sql`, `src/modules/event-inquiries/application/manage-events.ts`, `src/modules/event-inquiries/application/manage-event-quotes.ts`, `src/modules/event-inquiries/application/manage-event-blocks.ts`, `src/modules/event-inquiries/ui/event-manager.tsx`, `tests/integration/event-quotes.test.ts`, `tests/integration/event-blocks.test.ts`, `tests/e2e/events.spec.ts`.
+- Crear: `drizzle/0015-commercial-events.sql`, `src/modules/event-inquiries/application/manage-events.ts`, `src/modules/event-inquiries/application/manage-event-quotes.ts`, `src/modules/event-inquiries/application/manage-event-blocks.ts`, `src/modules/event-inquiries/ui/event-manager.tsx`, `tests/integration/event-quotes.test.ts`, `tests/integration/event-blocks.test.ts`, `tests/e2e/events.spec.ts`.
 - Modificar: `src/modules/event-inquiries/application/manage-inquiries.ts`, `src/modules/events/ui/event-inquiry-form.tsx`, `src/app/admin/(protected)/eventos/page.tsx`, `src/app/api/admin/events/route.ts`, `src/app/api/public/events/route.ts`, `src/app/api/admin/blocks/route.ts`, `src/modules/accommodations/application/manage-units.ts`, `scripts/migrate.ts`.
 - Test: `tests/integration/event-quotes.test.ts`, `tests/integration/event-blocks.test.ts`, `tests/e2e/events.spec.ts`.
 
@@ -289,7 +291,7 @@ expect(amountBeforeAcceptance).toBe(originalAmount); expect(blocksAfterConflict)
 ## Task 11: Registro financiero común para alojamiento, servicios y eventos
 
 **Files:**
-- Crear: `drizzle/0015-payment-targets.sql`, `src/modules/payments/domain/payment-target.ts`, `src/modules/payments/application/payment-target-store.ts`, `src/modules/payments/application/payment-totals.ts`, `src/modules/payments/application/payment-adjustments.ts`, `tests/integration/payment-targets.test.ts`.
+- Crear: `drizzle/0016-payment-targets.sql`, `src/modules/payments/domain/payment-target.ts`, `src/modules/payments/application/payment-target-store.ts`, `src/modules/payments/application/payment-totals.ts`, `src/modules/payments/application/payment-adjustments.ts`, `tests/integration/payment-targets.test.ts`.
 - Modificar: `src/modules/payments/application/register-manual-payment.ts`, `src/modules/payments/application/create-payment-request.ts`, `src/modules/payments/application/reconcile-order.ts`, `src/modules/admin/ui/manual-payment-form.tsx`, `src/app/api/admin/payments/route.ts`, `src/modules/reservations/application/modify-reservation.ts`, `scripts/migrate.ts`.
 - Test: `tests/integration/payment-targets.test.ts`.
 
@@ -311,7 +313,7 @@ expect(totals.netPaidCents).toBe(80000n); expect(crossTenantTargetInsert).reject
 ## Task 12: Puerto de proveedor, activación y reintegros externos
 
 **Files:**
-- Crear: `drizzle/0016-feature-activation.sql`, `src/modules/payments/domain/payment-gateway.ts`, `src/modules/payments/integrations/gateway-factory.ts`, `src/infrastructure/features/tenant-features.ts`, `tests/unit/payment-routing.test.ts`, `tests/integration/payment-gates.test.ts`.
+- Crear: `drizzle/0017-feature-activation.sql`, `src/modules/payments/domain/payment-gateway.ts`, `src/modules/payments/integrations/gateway-factory.ts`, `src/infrastructure/features/tenant-features.ts`, `tests/unit/payment-routing.test.ts`, `tests/integration/payment-gates.test.ts`.
 - Modificar: `src/modules/payments/application/create-payment-request.ts`, `src/modules/payments/application/reconcile-order.ts`, `src/modules/payments/application/expire-checkout-payments.ts`, `src/app/api/public/checkout/pay/route.ts`, `src/app/api/admin/refunds/route.ts`, `src/modules/payments/ui/refund-panel.tsx`, `src/modules/identity-access/domain/permissions.ts`, `.env.example`, `scripts/migrate.ts`.
 - Test: `tests/unit/payment-routing.test.ts`, `tests/integration/payment-gates.test.ts`.
 
@@ -355,7 +357,7 @@ expect(paymentsForExternalId).toHaveLength(1); expect(cancelledReservation.statu
 ## Task 14: Saldo, avisos y solicitudes de cancelación/reintegro
 
 **Files:**
-- Crear: `drizzle/0017-balance-and-notifications.sql`, `src/modules/payments/application/create-balance-link.ts`, `src/modules/payments/application/record-external-refund.ts`, `src/modules/reservations/application/cancellation-requests.ts`, `src/app/api/public/balance/[token]/route.ts`, `src/app/api/public/cancellation-requests/route.ts`, `tests/integration/balance-and-notifications.test.ts`.
+- Crear: `drizzle/0018-balance-and-notifications.sql`, `src/modules/payments/application/create-balance-link.ts`, `src/modules/payments/application/record-external-refund.ts`, `src/modules/reservations/application/cancellation-requests.ts`, `src/app/api/public/balance/[token]/route.ts`, `src/app/api/public/cancellation-requests/route.ts`, `tests/integration/balance-and-notifications.test.ts`.
 - Modificar: `src/infrastructure/jobs/outbox.ts`, `src/modules/reservations/application/confirm-reservation.ts`, `src/modules/payments/application/register-manual-payment.ts`, `src/modules/payments/application/reconcile-order.ts`, `src/app/arrepentimiento/page.tsx`, `src/modules/reservations/ui/reservation-details.tsx`, `scripts/migrate.ts`.
 - Test: `tests/integration/balance-and-notifications.test.ts`.
 
@@ -377,7 +379,7 @@ expect(confirmedAllocation.active).toBe(true); expect(confirmationDeliveries).to
 ## Task 15: Carta gastronómica administrable
 
 **Files:**
-- Crear: `drizzle/0018-restaurant-menu.sql`, `src/modules/restaurant-menu/domain/menu.ts`, `src/modules/restaurant-menu/application/manage-menu.ts`, `src/modules/restaurant-menu/application/get-public-menu.ts`, `src/modules/restaurant-menu/ui/menu-manager.tsx`, `src/modules/restaurant-menu/ui/public-menu.tsx`, `src/app/carta/page.tsx`, `src/app/admin/(protected)/restaurante/carta/page.tsx`, `src/app/api/admin/menu/route.ts`, `src/app/api/public/menu/route.ts`, `tests/integration/restaurant-menu.test.ts`, `tests/e2e/restaurant-menu.spec.ts`.
+- Crear: `drizzle/0019-restaurant-menu.sql`, `src/modules/restaurant-menu/domain/menu.ts`, `src/modules/restaurant-menu/application/manage-menu.ts`, `src/modules/restaurant-menu/application/get-public-menu.ts`, `src/modules/restaurant-menu/ui/menu-manager.tsx`, `src/modules/restaurant-menu/ui/public-menu.tsx`, `src/app/carta/page.tsx`, `src/app/admin/(protected)/restaurante/carta/page.tsx`, `src/app/api/admin/menu/route.ts`, `src/app/api/public/menu/route.ts`, `tests/integration/restaurant-menu.test.ts`, `tests/e2e/restaurant-menu.spec.ts`.
 - Modificar: `src/modules/admin/ui/admin-navigation.tsx`, `src/modules/identity-access/domain/permissions.ts`, `scripts/seed.ts`, `scripts/migrate.ts`.
 - Test: `tests/integration/restaurant-menu.test.ts`, `tests/e2e/restaurant-menu.spec.ts`.
 
@@ -421,7 +423,7 @@ await expect(page.getByText('Reserva confirmada')).toBeVisible(); expect(restaur
 ## Task 17: Sitio web: borradores, preview, publicación y recuperación
 
 **Files:**
-- Crear: `drizzle/0019-site-content.sql`, `src/modules/site-content/domain/site-content.ts`, `src/modules/site-content/application/site-content.ts`, `src/modules/site-content/ui/site-content-editor.tsx`, `src/modules/site-content/ui/site-preview.tsx`, `src/app/admin/(protected)/sitio-web/page.tsx`, `src/app/admin/(protected)/sitio-web/vista-previa/[page]/page.tsx`, `src/app/api/admin/site-content/route.ts`, `tests/unit/site-content.test.ts`, `tests/integration/site-content.test.ts`, `tests/e2e/site-content.spec.ts`.
+- Crear: `drizzle/0020-site-content.sql`, `src/modules/site-content/domain/site-content.ts`, `src/modules/site-content/application/site-content.ts`, `src/modules/site-content/ui/site-content-editor.tsx`, `src/modules/site-content/ui/site-preview.tsx`, `src/app/admin/(protected)/sitio-web/page.tsx`, `src/app/admin/(protected)/sitio-web/vista-previa/[page]/page.tsx`, `src/app/api/admin/site-content/route.ts`, `tests/unit/site-content.test.ts`, `tests/integration/site-content.test.ts`, `tests/e2e/site-content.spec.ts`.
 - Modificar: `src/app/page.tsx`, `src/app/nosotros/page.tsx`, `src/app/experiencias/page.tsx`, `src/app/eventos/page.tsx`, `src/app/contacto/page.tsx`, `src/modules/shared-ui/site-footer.tsx`, `src/modules/shared-ui/whatsapp-floating.tsx`, `src/modules/accommodations/ui/site-header.tsx`, `src/modules/admin/ui/admin-navigation.tsx`, `src/modules/identity-access/domain/permissions.ts`, `scripts/migrate.ts`.
 - Test: `tests/unit/site-content.test.ts`, `tests/integration/site-content.test.ts`, `tests/e2e/site-content.spec.ts`.
 
@@ -443,7 +445,7 @@ expect(publicPage.title).toBe(lastPublished.title); expect(staleSave.status).toB
 ## Task 18: Ingreso/salida efectivos y limpieza asignada
 
 **Files:**
-- Crear: `drizzle/0020-housekeeping-assignments.sql`, `tests/integration/assigned-housekeeping.test.ts`, `tests/e2e/housekeeping.spec.ts`.
+- Crear: `drizzle/0021-housekeeping-assignments.sql`, `tests/integration/assigned-housekeeping.test.ts`, `tests/e2e/housekeeping.spec.ts`.
 - Modificar: `src/modules/housekeeping/application/housekeeping.ts`, `src/modules/reservations/application/transition-reservation.ts`, `src/modules/admin/ui/cleaning-panel.tsx`, `src/modules/reservations/ui/reservation-actions.tsx`, `src/app/api/admin/housekeeping/route.ts`, `src/app/api/admin/reception/route.ts`, `scripts/migrate.ts`.
 - Test: `tests/integration/assigned-housekeeping.test.ts`, `tests/e2e/housekeeping.spec.ts`.
 

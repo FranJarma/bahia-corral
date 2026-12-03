@@ -98,9 +98,9 @@ test('aceptar en una pestaña no registra consentimiento en el checkout de otra'
   await page.getByRole('checkbox', { name: /Leí y acepto las políticas/ }).check();
   await page.getByRole('button', { name: 'Continuar al pago', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Elegí cómo pagar', exact: true })).toBeVisible();
-  const firstSession = await page.request.get('/api/public/checkout/consent?checkoutToken=' + first.checkoutToken);
+  const firstSession = await page.request.get('/api/public/checkout/consent', { headers: { 'x-bahia-checkout-token': first.checkoutToken } });
   expect((await firstSession.json()).accepted).toBe(true);
-  const secondSession = await other.request.get('/api/public/checkout/consent?checkoutToken=' + second.checkoutToken);
+  const secondSession = await other.request.get('/api/public/checkout/consent', { headers: { 'x-bahia-checkout-token': second.checkoutToken } });
   expect((await secondSession.json()).accepted).toBe(false);
   await other.close();
 });
@@ -124,11 +124,18 @@ test('publica políticas desde administración y conserva las restricciones de a
   const body =
     'Políticas de prueba publicadas por administración. No se reciben mascotas. Las condiciones de reserva y cancelación se revisaron.';
   await page.getByLabel('Texto de las políticas', { exact: false }).fill(body);
+  await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Borrador guardado' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Texto de las políticas', { exact: false })).toHaveValue(body);
   await page.getByRole('button', { name: 'Publicar políticas', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Políticas publicadas' })).toBeVisible();
   const publishedResponse = await page.request.get('/api/admin/policies');
   expect(publishedResponse.ok()).toBe(true);
   expect((await publishedResponse.json()).policy.text).toBe(body);
+  const currentPolicy = (await (await page.request.get('/api/admin/policies')).json()).policy;
+  await page.goto('/terminos-y-condiciones?version=' + currentPolicy.id);
+  await expect(page.getByText(body, { exact: true })).toBeVisible();
   await page.goto('/terminos-y-condiciones');
   const renderedTerms = await page.locator('body').innerText();
   await expect(page.getByText(body, { exact: true }), renderedTerms).toBeVisible();
