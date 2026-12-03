@@ -14,7 +14,8 @@ async function main() {
       const source = readFileSync(resolve('drizzle', filename), 'utf8');
       return { filename, source, checksum: createHash('sha256').update(source).digest('hex') };
     });
-  if (new Set(migrations.map((migration) => migration.filename.slice(0, 4))).size !== migrations.length)
+  const numbers = migrations.map((migration) => migration.filename.slice(0, 4));
+  if (new Set(numbers).size !== migrations.length)
     throw new Error('Hay números de migración duplicados');
   const client = postgres(connectionString, { max: 1, prepare: false });
   try {
