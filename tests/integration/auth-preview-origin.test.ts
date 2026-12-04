@@ -84,14 +84,11 @@ async function signIn(origin: string, sentPassword = password, requestOrigin = d
     }),
   );
 }
-it(
-  'inicia sesión desde la URL exacta del despliegue Preview con credenciales válidas',
-  async () => {
-    const response = await signIn(deployment);
-    expect(response.status).toBe(200);
-    expect(response.headers.get('set-cookie')).toContain('HttpOnly');
-  },
-);
+it('inicia sesión desde la URL exacta del despliegue Preview con credenciales válidas', async () => {
+  const response = await signIn(deployment);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('set-cookie')).toContain('HttpOnly');
+});
 it('conserva el inicio de sesión desde la URL estable de la rama', async () => {
   expect((await signIn(canonical, password, canonical)).status).toBe(200);
 });
