@@ -29,7 +29,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   vi.resetModules();
-  vi.stubEnv('NODE_ENV', 'test');
+  vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('BETTER_AUTH_SECRET', 'fictitious-test-secret-for-preview-origin-validation');
   vi.stubEnv('BETTER_AUTH_URL', canonical);
   vi.stubEnv('NEXT_PUBLIC_SITE_URL', canonical);
@@ -60,7 +60,9 @@ beforeEach(() => {
   store.session.length = 0;
   store.verification.length = 0;
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 async function signIn(origin: string, sentPassword = password, requestOrigin = deployment) {
   const { getAuth } = await import('@/modules/identity-access/application/auth');
