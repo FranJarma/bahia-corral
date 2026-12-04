@@ -11,6 +11,12 @@ import * as authSchema from '@/modules/identity-access/data/auth-schema';
 function createAuth() {
   return betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
+    trustedOrigins:
+      process.env.VERCEL_ENV === 'preview'
+        ? [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+            .filter((host): host is string => Boolean(host))
+            .map((host) => `https://${host}`)
+        : [],
     secret: process.env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(getDatabase(), { provider: 'pg', schema: authSchema }),
     emailAndPassword: {
