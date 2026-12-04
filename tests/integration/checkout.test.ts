@@ -22,6 +22,9 @@ import { modifyReservation } from '@/modules/reservations/application/modify-res
 import { transitionReservation } from '@/modules/reservations/application/transition-reservation';
 
 // El guard de Next.js no se ejecuta fuera de su runtime; la BD y los casos de uso son reales.
+import { guestPersonalData } from '../support/guest-profile';
+import { acceptTestPolicies, seedTestPolicies } from '../support/policies';
+
 vi.mock('server-only', () => ({}));
 
 let pg: Awaited<ReturnType<PostgreSqlContainer['start']>>;
@@ -63,6 +66,10 @@ beforeAll(async () => {
   await db.unsafe(readFileSync(resolve('drizzle/0003-guest-identity.sql'), 'utf8'));
   await db.unsafe(readFileSync(resolve('drizzle/0003-guest-identity.sql'), 'utf8'));
   await db.unsafe(readFileSync(resolve('drizzle/0004-checkout-contact.sql'), 'utf8'));
+  await db.unsafe(readFileSync(resolve('drizzle/0007-guest-profiles.sql'), 'utf8'));
+  await db.unsafe(readFileSync(resolve('drizzle/0008-policies.sql'), 'utf8'));
+  await db.unsafe(readFileSync(resolve('drizzle/0009-foundation-safety.sql'), 'utf8'));
+  await seedTestPolicies(db, tenantId);
   await db`CREATE ROLE checkout_runtime LOGIN PASSWORD 'test_checkout_password' NOSUPERUSER NOBYPASSRLS`;
   await db`GRANT USAGE ON SCHEMA public TO checkout_runtime`;
   await db`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO checkout_runtime`;
@@ -126,6 +133,7 @@ describe('Checkout real con edades de menores', () => {
       checkoutToken: hold.checkoutToken,
       origin: 'WEB',
       contact: {
+        ...guestPersonalData,
         firstName: 'Prueba',
         lastName: 'Checkout',
         email: 'checkout@example.com',
@@ -163,6 +171,7 @@ const checkoutContext = () => ({
   actorType: 'SYSTEM' as const,
 });
 const guestContact = (email: string) => ({
+  ...guestPersonalData,
   firstName: 'Persona',
   lastName: 'Prueba',
   email,
@@ -178,12 +187,14 @@ async function checkoutAt(checkin: string) {
   });
 }
 async function identify(hold: Awaited<ReturnType<typeof startCheckout>>, email: string) {
-  return attachGuestToHold(checkoutContext(), {
+  const result = await attachGuestToHold(checkoutContext(), {
     holdId: hold.holdId,
     checkoutToken: hold.checkoutToken,
     origin: 'WEB',
     contact: guestContact(email),
   });
+  await acceptTestPolicies(checkoutContext(), hold.checkoutToken);
+  return result;
 }
 
 describe('Continuidad de la reserva y vencimiento', () => {
@@ -339,6 +350,7 @@ it('reutilizar un correo no revela el teléfono ni el nombre del contacto anteri
     checkoutToken: hold.checkoutToken,
     origin: 'WEB',
     contact: {
+      ...guestPersonalData,
       firstName: 'Solicitante',
       lastName: 'Nuevo',
       email: 'privacy@example.com',
@@ -645,8 +657,15 @@ it('envía a Mercado Pago el alojamiento y el nombre del contacto actual en luga
     holdId: hold.holdId,
     checkoutToken: hold.checkoutToken,
     origin: 'WEB',
-    contact: { firstName: 'Persona', lastName: 'Reservante', email, phone: '3870000000' },
+    contact: {
+      ...guestPersonalData,
+      firstName: 'Persona',
+      lastName: 'Reservante',
+      email,
+      phone: '3870000000',
+    },
   });
+  await acceptTestPolicies(checkoutContext(), hold.checkoutToken);
   const payloads: Array<{ description: string; items: Array<{ title: string }> }> = [];
   vi.stubGlobal('fetch', async (_url: RequestInfo | URL, init?: RequestInit) => {
     payloads.push(JSON.parse(String(init?.body)));

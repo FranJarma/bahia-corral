@@ -31,7 +31,7 @@ export async function resolveGuest(tx: TenantTx, tenantId: string, contact: Gues
   if (existing) return existing.id;
   const clean = normalizeGuestContact(contact),
     id = randomUUID();
-  await tx.execute(sql`INSERT INTO guests(id,tenant_id,first_name,last_name,phone,email)
-    VALUES(${id},${tenantId},${clean.firstName},${clean.lastName},${clean.phone},${clean.email})`);
+  await tx.execute(sql`INSERT INTO guests(id,tenant_id,first_name,last_name,phone,email,document_type,document_number,address,nationality,province,country)
+    VALUES(${id},${tenantId},${clean.firstName},${clean.lastName},${clean.phone},${clean.email},${clean.documentType},${clean.documentNumber},${clean.address},${clean.nationality},${clean.province},${clean.country})`);
   return id;
 }

@@ -8,6 +8,7 @@ import {
   successJson,
 } from '@/infrastructure/http/route';
 import { startCheckout } from '@/modules/availability/application/holds';
+import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
 import { getAdminActor } from '@/modules/identity-access/application/admin-actor';
 import { requirePermission } from '@/modules/identity-access/domain/permissions';
 import { attachGuestToHold } from '@/modules/reservations/application/attach-guest';
@@ -20,12 +21,7 @@ const input = z.object({
   checkout: z.string(),
   adults: z.number().int().min(1),
   childAges: z.array(z.number().int().min(0).max(17)),
-  contact: z.object({
-    firstName: z.string().min(1),
-    lastName: z.string().min(1),
-    phone: z.string().min(6),
-    email: z.email().optional(),
-  }),
+  contact: guestProfileSchema,
   confirmWithoutDeposit: z.boolean(),
   reason: z.string().optional(),
 });

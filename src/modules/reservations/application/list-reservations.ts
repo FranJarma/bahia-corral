@@ -25,7 +25,7 @@ export async function listReservations(ctx: TenantContext): Promise<ReservationS
   return runTenantTx(ctx, async (tx) =>
     resultRows<ReservationSummary>(
       await tx.execute(sql`
-    SELECT r.id,r.reference,(g.first_name||' '||g.last_name) as guest_name,g.phone as guest_phone,
+    SELECT r.id,r.reference,(COALESCE(r.guest_snapshot->>'firstName',g.first_name)||' '||COALESCE(r.guest_snapshot->>'lastName',g.last_name)) as guest_name,COALESCE(r.guest_snapshot->>'phone',g.phone) as guest_phone,
     r.checkin::text,r.checkout::text,u.name as unit_name,r.status,q.amount_cents::text,
     COALESCE((SELECT SUM(p.amount_cents) FROM payments p WHERE p.tenant_id=r.tenant_id AND p.reservation_id=r.id),0)::text as paid_cents,
     COALESCE((SELECT SUM(f.amount_cents) FROM refund_requests f WHERE f.tenant_id=r.tenant_id AND f.reservation_id=r.id AND f.status='EXECUTED'),0)::text as refunded_cents

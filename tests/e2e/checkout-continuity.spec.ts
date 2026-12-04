@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, test } from '@playwright/test';
 
+import { guestPersonalData } from '../support/guest-profile';
+import { acceptCurrentPolicies } from './support/policies';
+
 test.skip(process.env.E2E_TEST_DATABASE !== '1', 'Sólo usa la base descartable de CI');
 for (const width of [1280, 390]) {
   test(
@@ -18,6 +21,7 @@ for (const width of [1280, 390]) {
       expect(first.status(), await first.text()).toBe(201);
       const hold = await first.json();
       const contact = {
+        ...guestPersonalData,
         firstName: 'Persona',
         lastName: 'Continuidad',
         email: 'continuity-' + randomUUID() + '@example.com',
@@ -28,6 +32,7 @@ for (const width of [1280, 390]) {
       });
       expect(saved.status(), await saved.text()).toBe(201);
       const reservation = await saved.json();
+      await acceptCurrentPolicies(page.request);
       const retried = await page.request.post('/api/public/checkout/guest', {
         data: { holdId: hold.holdId, checkoutToken: hold.checkoutToken, contact },
       });

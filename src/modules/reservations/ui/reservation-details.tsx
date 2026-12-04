@@ -1,4 +1,5 @@
 'use client';
+import { ReservationOccupants } from '@/modules/guests/ui/reservation-occupants';
 import { RefundPanel } from '@/modules/payments/ui/refund-panel';
 import type { ReservationSummary } from '@/modules/reservations/application/list-reservations';
 import { ReservationActions } from '@/modules/reservations/ui/reservation-actions';
@@ -82,6 +83,7 @@ export function ReservationDetails({
           <p className="mt-4 text-sm leading-6 text-muted">Esta reserva no llegó a confirmarse.</p>
         )}
       </section>
+      <ReservationOccupants reservationId={r.id} />
       <ReservationActions key={r.id} reservation={r} embedded onSaved={onSaved} />
       {r.status === 'CANCELLED' && BigInt(r.paid_cents) > 0n && (
         <RefundPanel key={'refund-' + r.id} reservationId={r.id} />

@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import { type APIRequestContext, expect, test } from '@playwright/test';
 
+import { guestPersonalData } from '../support/guest-profile';
+import { fillGuestPersonalData } from './support/guest-profile';
+
 test.setTimeout(120_000);
 test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
 
@@ -41,7 +44,13 @@ test('altas y ediciones reales con control de permisos', async ({ page, baseURL 
     ).status(),
   ).toBe(200);
   const g = await request.post('/api/admin/guests', {
-    data: { firstName: 'Persona', lastName: 'Prueba', phone: '3870000000', email: '' },
+    data: {
+      ...guestPersonalData,
+      firstName: 'Persona',
+      lastName: 'Prueba',
+      phone: '3870000000',
+      email: '',
+    },
   });
   expect(g.status()).toBe(201);
   const guest = (await g.json()).guest;
@@ -50,6 +59,7 @@ test('altas y ediciones reales con control de permisos', async ({ page, baseURL 
       await request.patch('/api/admin/guests', {
         data: {
           id: guest.id,
+          ...guestPersonalData,
           firstName: 'Persona',
           lastName: 'Actualizada',
           phone: '3870000000',
@@ -110,6 +120,7 @@ for (const width of [1280, 390]) {
       await d.getByLabel('Nombre', { exact: false }).fill('Huésped UI');
       await d.getByLabel('Apellido', { exact: false }).fill('Prueba ' + width);
       await d.getByLabel('Teléfono', { exact: false }).fill('3870000000');
+      await fillGuestPersonalData(d);
       await d.getByRole('button', { name: 'Crear huésped', exact: true }).click();
       await expect(d).not.toBeVisible();
       await search.fill('Huésped UI');
@@ -214,6 +225,7 @@ for (const width of [1280, 390]) {
       await d.getByLabel('Apellido', { exact: false }).fill('Modal ' + width);
       await d.getByLabel('Teléfono', { exact: false }).fill('3870000000');
       await page.screenshot({ path: info.outputPath('nueva-reserva.png'), fullPage: true });
+      await fillGuestPersonalData(d);
       await d.getByRole('button', { name: 'Crear reserva', exact: true }).click();
       await expect(d).not.toBeVisible();
       await expect(page).toHaveURL(/\/admin\/reservas$/);

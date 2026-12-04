@@ -38,15 +38,18 @@ export async function getCheckoutSession(
       reservation_id: string | null;
       reference: string | null;
       contact_snapshot: CheckoutSession['contact'];
+      policy_version_id: string | null;
+      policy_accepted: boolean | null;
     }>(
       await tx.execute(sql`
       SELECT h.id,h.quote_id,h.expires_at,h.status,h.unit_id,u.slug,
         q.checkin::text,q.checkout::text,q.adults,q.child_ages,q.amount_cents::text,q.deposit_cents::text,
-        h.reservation_id,r.reference,h.contact_snapshot
+        h.reservation_id,r.reference,h.contact_snapshot,q.policy_version_id,(c.policy_version_id=q.policy_version_id) AS policy_accepted
       FROM reservation_holds h
         JOIN accommodation_units u ON u.tenant_id=h.tenant_id AND u.id=h.unit_id
         JOIN stay_quotes q ON q.tenant_id=h.tenant_id AND q.id=h.quote_id
         LEFT JOIN reservations r ON r.tenant_id=h.tenant_id AND r.id=h.reservation_id
+        LEFT JOIN reservation_consents c ON c.tenant_id=r.tenant_id AND c.reservation_id=r.id
       WHERE h.tenant_id=${ctx.tenantId}
         AND h.checkout_token_hash=${createHash('sha256').update(token).digest('hex')}
         AND (r.id IS NULL OR r.status='PENDING_CONFIRMATION')
@@ -74,6 +77,8 @@ export async function getCheckoutSession(
       reservationId: row.reservation_id,
       reference: row.reference,
       contact: row.contact_snapshot ?? null,
+      policyVersionId: row.policy_version_id,
+      policyAccepted: row.policy_accepted ?? false,
     };
   });
 }

@@ -7,10 +7,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { PUBLIC_UNITS } from '@/modules/accommodations/domain/seed-units';
 import type { CheckoutSession } from '@/modules/availability/domain/checkout-session';
+import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
+import { GuestProfileFields } from '@/modules/guests/ui/guest-profile-fields';
+import { OtpAccess } from '@/modules/guests/ui/otp-access';
+import { PoliciesStep } from '@/modules/policies/ui/policies-step';
 import { DatePicker } from '@/modules/shared-ui/date-picker';
 import { ValidatedLabel } from '@/modules/shared-ui/validated-label';
 
-type Step = 'DATES' | 'CONTACT' | 'PAYMENT';
+type Step = 'DATES' | 'CONTACT' | 'POLICIES' | 'PAYMENT';
 type Hold = {
   holdId: string;
   quoteId: string;
@@ -22,7 +26,15 @@ type Hold = {
   status?: 'ACTIVE' | 'VERIFYING' | 'UNCERTAIN';
 };
 type StartResponse = Hold | (CheckoutSession & { resumed: true });
-type ApiError = { error?: string };
+type ApiError = { error?: string; code?: string };
+class PublicCheckoutError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
 type CheckoutOutcome = { status: string; reference: string; expired?: boolean } | null;
 type SessionResponse = { checkout: CheckoutSession | null; outcome?: CheckoutOutcome };
 
@@ -34,7 +46,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     cache: 'no-store',
   });
   const json = (await response.json()) as T & ApiError;
-  if (!response.ok) throw new Error(json.error || 'No pudimos completar la operación.');
+  if (!response.ok)
+    throw new PublicCheckoutError(json.error || 'No pudimos completar la operación.', json.code);
   return json;
 }
 function formatCents(value: string) {
@@ -92,10 +105,13 @@ export function BookingForm({
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [personal, setPersonal] = useState<Record<string, string>>({ documentType: 'DNI' });
   const [reservationId, setReservationId] = useState('');
+  const [policyReady, setPolicyReady] = useState(false);
   const [purpose, setPurpose] = useState<'DEPOSIT' | 'FULL'>('DEPOSIT');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [recoveryRequired, setRecoveryRequired] = useState(false);
   const [clock, setClock] = useState(0);
   const [clockOffset, setClockOffset] = useState(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -119,7 +135,8 @@ export function BookingForm({
     : 0;
   const activeHoldId = hold?.holdId;
   const paymentInProgress = hold?.status === 'VERIFYING' || hold?.status === 'UNCERTAIN';
-  const blocked = busy || restoring || expired || (step === 'PAYMENT' && paymentInProgress);
+  const blocked =
+    busy || restoring || expired || recoveryRequired || (step === 'PAYMENT' && paymentInProgress);
   const total = hold ? formatCents(hold.totalCents) : null;
   const deposit = hold ? formatCents(hold.depositCents) : null;
 
@@ -147,8 +164,22 @@ export function BookingForm({
       setLastName(current.contact.lastName);
       setEmail(current.contact.email);
       setPhone(current.contact.phone);
+      setPersonal({
+        documentType: current.contact.documentType ?? '',
+        documentNumber: current.contact.documentNumber ?? '',
+        address: current.contact.address ?? '',
+        nationality: current.contact.nationality ?? '',
+        province: current.contact.province ?? '',
+        country: current.contact.country ?? '',
+      });
     }
-    setStep(current.reservationId ? 'PAYMENT' : 'CONTACT');
+    setStep(
+      current.reservationId && guestProfileSchema.safeParse(current.contact).success
+        ? current.policyAccepted
+          ? 'PAYMENT'
+          : 'POLICIES'
+        : 'CONTACT',
+    );
     if (showNotice) setNotice('Retomamos tu reserva en curso. El plazo original se mantiene.');
   }, []);
   const closeCheckout = useCallback((outcome?: CheckoutOutcome) => {
@@ -332,14 +363,27 @@ export function BookingForm({
         {
           holdId: hold.holdId,
           checkoutToken: hold.checkoutToken,
-          contact: { firstName, lastName, email, phone },
+          contact: { firstName, lastName, email, phone, ...personal },
         },
       );
       setReservationId(result.reservationId);
       setReservationReference(result.reference);
-      setStep('PAYMENT');
+      setStep('POLICIES');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron guardar tus datos.');
+      if (e instanceof PublicCheckoutError && e.code === 'CHECKOUT_RECOVERY_REQUIRED') {
+        setHold(null);
+        setReservationId('');
+        setReservationReference('');
+        setNotice('');
+        setError('');
+        setRecoveryRequired(true);
+        try {
+          await post('/api/public/checkout/recover', { email });
+          window.location.reload();
+        } catch {
+          /* Sin sesión de correo, se muestra el formulario de verificación. */
+        }
+      } else setError(e instanceof Error ? e.message : 'No se pudieron guardar tus datos.');
     } finally {
       setBusy(false);
     }
@@ -369,15 +413,18 @@ export function BookingForm({
   }
   const steps: { id: Step; label: string; Icon: typeof Home }[] = [
     { id: 'DATES', label: 'Estadía y cabaña', Icon: Home },
-    { id: 'CONTACT', label: 'Datos y pago', Icon: CalendarDays },
-    { id: 'PAYMENT', label: 'Confirmación', Icon: Check },
+    { id: 'CONTACT', label: 'Datos', Icon: CalendarDays },
+    { id: 'POLICIES', label: 'Políticas', Icon: Check },
+    { id: 'PAYMENT', label: 'Pago', Icon: Check },
   ];
   const buttonText =
     step === 'DATES'
       ? 'Continuar'
       : step === 'CONTACT'
-        ? 'Continuar a pago'
-        : 'Pagar con Mercado Pago';
+        ? 'Continuar a políticas'
+        : step === 'POLICIES'
+          ? 'Continuar al pago'
+          : 'Pagar con Mercado Pago';
   return (
     <div className="pb-28 md:pb-0">
       <nav className="public-breadcrumb hidden md:flex" aria-label="Migas de pan">
@@ -394,14 +441,18 @@ export function BookingForm({
           ? 'Completá tu reserva'
           : step === 'CONTACT'
             ? 'Tus datos para reservar'
-            : 'Elegí cómo pagar'}
+            : step === 'POLICIES'
+              ? 'Políticas de tu reserva'
+              : 'Elegí cómo pagar'}
       </h1>
       <p className="mt-2 max-w-[520px] text-center text-[12px] leading-6 text-muted md:text-left">
         {step === 'DATES'
           ? 'Ajustá las fechas y cuántos son. A la derecha ves siempre la reserva que estás armando. En pocos pasos la confirmás.'
           : step === 'CONTACT'
             ? 'Completá tus datos para vincular la reserva con tu email. No necesitás crear una cuenta.'
-            : 'Tu estadía está protegida temporalmente. Elegí si preferís pagar la seña o la estadía completa.'}
+            : step === 'POLICIES'
+              ? 'Revisá las condiciones del establecimiento, de reserva y cancelación antes de pagar.'
+              : 'Tu estadía está protegida temporalmente. Elegí si preferís pagar la seña o la estadía completa.'}
       </p>
       <div className="my-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:my-9">
         <p className="text-[11px] leading-5 text-muted md:hidden">
@@ -449,11 +500,15 @@ export function BookingForm({
       <div className="mt-7 grid items-start gap-6 md:mt-0 md:grid-cols-[minmax(0,1.5fr)_minmax(315px,.9fr)] md:gap-8">
         <div className="rounded-2xl border border-[#e5d8c7] bg-cream-soft p-6 md:p-8">
           <h2 className="editorial text-[27px] md:text-[31px]">
-            {step === 'DATES'
-              ? 'Datos de tu estadía'
-              : step === 'CONTACT'
-                ? 'Datos de contacto'
-                : 'Opciones de pago'}
+            {recoveryRequired
+              ? 'Retomá tu reserva'
+              : step === 'DATES'
+                ? 'Datos de tu estadía'
+                : step === 'CONTACT'
+                  ? 'Datos de contacto'
+                  : step === 'POLICIES'
+                    ? 'Condiciones de la reserva'
+                    : 'Opciones de pago'}
           </h2>
           <p className="mt-2 text-xs leading-6 text-muted">
             {step === 'DATES'
@@ -494,7 +549,35 @@ export function BookingForm({
               )}
             </p>
           )}
-          {step === 'DATES' && (
+          {recoveryRequired && (
+            <OtpAccess
+              initialEmail={email}
+              intent="CHECKOUT"
+              embedded
+              onVerified={({ resumeCheckout, recoveryPending }) => {
+                if (recoveryPending) {
+                  window.location.assign('/mis-reservas');
+                  return;
+                }
+                if (resumeCheckout) {
+                  window.location.reload();
+                  return;
+                }
+                setRecoveryRequired(false);
+                setStep('DATES');
+                setError('');
+                setNotice(
+                  'Tu correo quedó verificado. No hay una reserva en curso para retomar. Podés consultar tus reservas o elegir otra estadía.',
+                );
+              }}
+              onCancel={() => {
+                setRecoveryRequired(false);
+                setStep('DATES');
+                setError('');
+              }}
+            />
+          )}
+          {!recoveryRequired && step === 'DATES' && (
             <form
               id="booking-step-form"
               onSubmit={(event) => {
@@ -644,7 +727,7 @@ export function BookingForm({
               </button>
             </form>
           )}
-          {step === 'CONTACT' && (
+          {!recoveryRequired && step === 'CONTACT' && (
             <form
               id="booking-contact-form"
               onSubmit={(event) => {
@@ -697,8 +780,14 @@ export function BookingForm({
                   placeholder="Tu teléfono"
                 />
               </ValidatedLabel>
+              <GuestProfileFields
+                value={personal}
+                onChange={(field, value) =>
+                  setPersonal((current) => ({ ...current, [field]: value }))
+                }
+              />
               <p className="text-[11px] leading-6 text-muted">
-                Al continuar, aceptás las{' '}
+                Antes del pago podrás revisar y aceptar las{' '}
                 <Link className="underline" href="/terminos-y-condiciones">
                   condiciones de reserva
                 </Link>
@@ -709,11 +798,20 @@ export function BookingForm({
                 type="submit"
                 className="primary-button hidden w-full uppercase md:inline-flex"
               >
-                Continuar a pago <ArrowRight size={15} />
+                Continuar a políticas <ArrowRight size={15} />
               </button>
             </form>
           )}
-          {step === 'PAYMENT' && (
+          {!recoveryRequired && step === 'POLICIES' && (
+            <PoliciesStep
+              key={hold!.checkoutToken}
+              checkoutToken={hold!.checkoutToken}
+              disabled={busy || restoring || expired || paymentInProgress}
+              onReadyChange={setPolicyReady}
+              onAccepted={() => setStep('PAYMENT')}
+            />
+          )}
+          {!recoveryRequired && step === 'PAYMENT' && (
             <div className="mt-6 grid gap-5">
               <fieldset>
                 <legend className="mb-4 text-xs font-semibold">Elegí una opción de pago</legend>
@@ -758,12 +856,14 @@ export function BookingForm({
               </button>
             </div>
           )}
-          {step !== 'DATES' && (
+          {!recoveryRequired && step !== 'DATES' && (
             <button
               className="mt-6 text-xs font-semibold text-ink underline underline-offset-4"
               type="button"
               onClick={() => {
-                setStep(step === 'PAYMENT' ? 'CONTACT' : 'DATES');
+                setStep(
+                  step === 'PAYMENT' ? 'POLICIES' : step === 'POLICIES' ? 'CONTACT' : 'DATES',
+                );
                 setError('');
               }}
             >
@@ -829,18 +929,24 @@ export function BookingForm({
                   ? 'booking-step-form'
                   : step === 'CONTACT'
                     ? 'booking-contact-form'
-                    : undefined
+                    : step === 'POLICIES'
+                      ? 'booking-policies-form'
+                      : undefined
               }
-              disabled={blocked || (step === 'DATES' && !unitId)}
+              disabled={
+                blocked || (step === 'DATES' && !unitId) || (step === 'POLICIES' && !policyReady)
+              }
               onClick={step === 'PAYMENT' ? next : undefined}
-              className="primary-button mt-6 w-full uppercase"
+              className={recoveryRequired ? 'hidden' : 'primary-button mt-6 w-full uppercase'}
             >
               {busy ? 'Procesando…' : buttonText} <ArrowRight size={15} />
             </button>
           </div>
         </aside>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5dace] bg-white px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden">
+      <div
+        className={`${recoveryRequired ? 'hidden ' : ''}fixed inset-x-0 bottom-0 z-40 border-t border-[#e5dace] bg-white px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden`}
+      >
         <div className="flex justify-between gap-4 text-[12px]">
           <strong>Total estadía · {total ?? 'A confirmar'}</strong>
           <button
@@ -858,9 +964,13 @@ export function BookingForm({
               ? 'booking-step-form'
               : step === 'CONTACT'
                 ? 'booking-contact-form'
-                : undefined
+                : step === 'POLICIES'
+                  ? 'booking-policies-form'
+                  : undefined
           }
-          disabled={blocked || (step === 'DATES' && !unitId)}
+          disabled={
+            blocked || (step === 'DATES' && !unitId) || (step === 'POLICIES' && !policyReady)
+          }
           onClick={step === 'PAYMENT' ? next : undefined}
           className="primary-button mt-3 w-full uppercase"
         >

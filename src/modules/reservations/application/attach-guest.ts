@@ -10,8 +10,14 @@ import {
 } from '@/infrastructure/db/tenant-transaction';
 import { releaseExpiredHolds } from '@/modules/availability/application/holds';
 import { resolveGuest } from '@/modules/guests/application/resolve-guest';
-import { type GuestContact, normalizeGuestContact } from '@/modules/guests/domain/guest-contact';
+import { type GuestContact, guestContactSnapshot } from '@/modules/guests/domain/guest-contact';
+import { guestProfileSchema } from '@/modules/guests/domain/guest-profile';
 export type { GuestContact } from '@/modules/guests/domain/guest-contact';
+export class CheckoutRecoveryRequiredError extends Error {
+  constructor() {
+    super('Verificá tu correo para continuar con tu reserva pendiente.');
+  }
+}
 export type ReservationOrigin = 'WEB' | 'PHONE' | 'WHATSAPP' | 'FRONT_DESK';
 export type AttachGuestInput = {
   holdId: string;
@@ -26,18 +32,28 @@ export async function attachGuestToHold(
   ctx: TenantContext,
   input: AttachGuestInput,
 ): Promise<{ reservationId: string; reference: string }> {
-  if (
-    !input.contact.firstName.trim() ||
-    !input.contact.lastName.trim() ||
-    !input.contact.phone.trim()
-  )
+  const contact = guestProfileSchema.parse(input.contact);
+  const snapshot = guestContactSnapshot(contact);
+  if (!contact.firstName.trim() || !contact.lastName.trim() || !contact.phone.trim())
     throw new Error('Nombre, apellido y teléfono son obligatorios');
-  if (input.origin === 'WEB' && !/^\S+@\S+\.\S+$/.test(input.contact.email ?? ''))
+  if (input.origin === 'WEB' && !/^\S+@\S+\.\S+$/.test(contact.email ?? ''))
     throw new Error('Se necesita email para la reserva web');
   await releaseExpiredHolds(ctx);
   const result = await runTenantTx(ctx, async (tx) => {
     // La identidad se bloquea antes del hold para serializar intentos del mismo contacto.
-    const guestId = await resolveGuest(tx, ctx.tenantId, input.contact);
+    const guestId = await resolveGuest(tx, ctx.tenantId, contact);
+    // Para reintentos existentes, todos los casos de uso toman reserva y después hold.
+    const [initialHold] = resultRows<{ reservation_id: string | null }>(
+      await tx.execute(sql`
+      SELECT reservation_id FROM reservation_holds WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`),
+    );
+    const [existing] = initialHold?.reservation_id
+      ? resultRows<{ id: string; reference: string; guest_id: string; status: string }>(
+          await tx.execute(sql`
+          SELECT id,reference,guest_id,status FROM reservations
+          WHERE tenant_id=${ctx.tenantId} AND id=${initialHold.reservation_id} FOR UPDATE`),
+        )
+      : [];
     const current = resultRows<{
       unit_id: string;
       quote_id: string;
@@ -61,12 +77,17 @@ export async function attachGuestToHold(
     )
       throw new Error('El bloqueo ya no está disponible');
     if (hold.reservation_id) {
-      const [existing] = resultRows<{ id: string; reference: string; guest_id: string }>(
-        await tx.execute(sql`SELECT id,reference,guest_id FROM reservations
-          WHERE tenant_id=${ctx.tenantId} AND id=${hold.reservation_id}`),
-      );
-      if (!existing || existing.guest_id !== guestId)
+      if (
+        !existing ||
+        existing.id !== hold.reservation_id ||
+        existing.status !== 'PENDING_CONFIRMATION' ||
+        existing.guest_id !== guestId
+      )
         throw new Error('El checkout ya no está disponible');
+      await tx.execute(sql`UPDATE reservations SET guest_snapshot=${JSON.stringify(snapshot)}::jsonb
+        WHERE tenant_id=${ctx.tenantId} AND id=${existing.id}`);
+      await tx.execute(sql`UPDATE reservation_holds SET contact_snapshot=${JSON.stringify(snapshot)}::jsonb
+        WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`);
       return { reservationId: existing.id, reference: existing.reference };
     }
     if (hold.status !== 'ACTIVE') throw new Error('El checkout ya no está disponible');
@@ -100,26 +121,24 @@ export async function attachGuestToHold(
       adults: number;
       child_ages: number[];
       terms_version: string;
+      policy_version_id: string | null;
     }>(
       await tx.execute(sql`
-      SELECT checkin::text,checkout::text,adults,child_ages,terms_version FROM stay_quotes WHERE tenant_id=${ctx.tenantId} AND id=${hold.quote_id}
+      SELECT checkin::text,checkout::text,adults,child_ages,terms_version,policy_version_id FROM stay_quotes WHERE tenant_id=${ctx.tenantId} AND id=${hold.quote_id}
     `),
     );
     const [tenant] = resultRows<{ balance_due_policy: string }>(
       await tx.execute(sql`SELECT balance_due_policy FROM tenants WHERE id=${ctx.tenantId}`),
     );
     await tx.execute(sql`INSERT INTO reservations
-      (id,tenant_id,reference,unit_id,guest_id,quote_id,checkin,checkout,adults,child_ages,origin,balance_due_policy,terms_version)
+      (id,tenant_id,reference,unit_id,guest_id,quote_id,checkin,checkout,adults,child_ages,origin,balance_due_policy,terms_version,guest_snapshot,policy_version_id,access_email)
       VALUES(${reservationId},${ctx.tenantId},${reference},${hold.unit_id},${guestId},${hold.quote_id},${quote.checkin}::date,${quote.checkout}::date,
-        ${quote.adults},${sql.param(quote.child_ages)}::integer[],${input.origin},${input.balanceDuePolicy ?? tenant.balance_due_policy},${quote.terms_version})`);
+        ${quote.adults},${sql.param(quote.child_ages)}::integer[],${input.origin},${input.balanceDuePolicy ?? tenant.balance_due_policy},${quote.terms_version},${JSON.stringify(snapshot)}::jsonb,${quote.policy_version_id},${contact.email?.trim().toLowerCase() || null})`);
     await tx.execute(
-      sql`UPDATE reservation_holds SET reservation_id=${reservationId}, contact_snapshot=${JSON.stringify({ firstName: normalizeGuestContact(input.contact).firstName, lastName: normalizeGuestContact(input.contact).lastName, email: input.contact.email?.trim().toLowerCase() ?? '', phone: input.contact.phone.trim() })}::jsonb WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`,
+      sql`UPDATE reservation_holds SET reservation_id=${reservationId}, contact_snapshot=${JSON.stringify(snapshot)}::jsonb WHERE tenant_id=${ctx.tenantId} AND id=${input.holdId}`,
     );
     return { reservationId, reference };
   });
-  if (!result)
-    throw new Error(
-      'Ya tenés una reserva pendiente. Retomala desde este navegador o verificá tu correo y referencia en Mis reservas.',
-    );
+  if (!result) throw new CheckoutRecoveryRequiredError();
   return result;
 }

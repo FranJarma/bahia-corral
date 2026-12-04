@@ -15,7 +15,8 @@ export type Permission =
   | 'audit:operational'
   | 'audit:configuration'
   | 'accommodations:write'
-  | 'events:manage';
+  | 'events:manage'
+  | 'policies:manage';
 
 const grants: Record<ActorRole, ReadonlySet<Permission>> = {
   PLATFORM_ADMIN: new Set<Permission>([
@@ -34,6 +35,7 @@ const grants: Record<ActorRole, ReadonlySet<Permission>> = {
     'audit:configuration',
     'accommodations:write',
     'events:manage',
+    'policies:manage',
   ]),
   OWNER: new Set<Permission>([
     'reservations:read',
@@ -51,6 +53,7 @@ const grants: Record<ActorRole, ReadonlySet<Permission>> = {
     'audit:configuration',
     'accommodations:write',
     'events:manage',
+    'policies:manage',
   ]),
   STAFF: new Set<Permission>([
     'reservations:read',

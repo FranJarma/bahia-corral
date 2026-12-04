@@ -22,6 +22,8 @@ export default defineConfig({
                   .filter(Boolean)
                   .join(' '),
                 MERCADO_PAGO_ACCESS_TOKEN: 'e2e-refund-fixture-only',
+                RESEND_API_KEY: 're_e2e_local_only',
+                RESEND_FROM_EMAIL: 'Bahia <reserva@notificaciones.example.com>',
               }
             : undefined,
         url: 'http://localhost:3000',

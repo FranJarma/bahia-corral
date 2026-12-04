@@ -30,7 +30,7 @@ export async function requestReservationOtp(reference: string, email: string): P
     const records = resultRows<{ id: string }>(
       await tx.execute(sql`
       SELECT r.id FROM reservations r JOIN guests g ON g.tenant_id=r.tenant_id AND g.id=r.guest_id
-      WHERE r.tenant_id=${tenantId} AND r.reference=${reference} AND lower(g.email)=${cleanEmail}
+      WHERE r.tenant_id=${tenantId} AND r.reference=${reference} AND r.access_email=${cleanEmail}
       AND r.status NOT IN ('NOT_COMPLETED') LIMIT 1`),
     );
     if (!records[0]) return null; // respuesta HTTP genérica para evitar enumeración
@@ -76,7 +76,7 @@ export async function verifyReservationOtp(
       SELECT o.id,o.reservation_id,o.attempts,o.code_hash FROM guest_otp_challenges o
       JOIN reservations r ON r.tenant_id=o.tenant_id AND r.id=o.reservation_id
       WHERE o.tenant_id=${tenantId} AND r.reference=${reference} AND o.email=${cleanEmail}
-      AND o.expires_at>now() AND o.consumed_at IS NULL
+      AND r.access_email=${cleanEmail} AND o.expires_at>now() AND o.consumed_at IS NULL
       ORDER BY o.created_at DESC LIMIT 1 FOR UPDATE OF o`),
     );
     const challenge = found[0];
@@ -155,8 +155,7 @@ export async function recoverPendingCheckout(
     if (!hold) return null;
     const token = randomBytes(32).toString('base64url');
     await tx.execute(sql`UPDATE reservation_holds
-      SET checkout_token_hash=${createHash('sha256').update(token).digest('hex')},
-        contact_snapshot=COALESCE(contact_snapshot,${JSON.stringify({ firstName: reservation.first_name, lastName: reservation.last_name, email: reservation.email ?? '', phone: reservation.phone })}::jsonb)
+      SET checkout_token_hash=${createHash('sha256').update(token).digest('hex')}
       WHERE tenant_id=${tenantId} AND id=${hold.id}`);
     await appendAuditEvent(tx, {
       ...ctx,

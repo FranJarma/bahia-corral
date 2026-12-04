@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 
 import { getPostgresErrorInfo } from '@/infrastructure/db/postgres-error';
+import { DomainError } from '@/shared/domain-error';
 
 export function assertTrustedOrigin(request: NextRequest): void {
   const origin = request.headers.get('origin');
@@ -16,6 +17,11 @@ export async function jsonInput<T>(
   return schema.parse(raw);
 }
 export function failResponse(error: unknown) {
+  if (error instanceof DomainError)
+    return NextResponse.json(
+      { code: error.code, error: error.message },
+      { status: error.status, headers: { 'Cache-Control': 'no-store' } },
+    );
   const postgres = getPostgresErrorInfo(error);
   const databaseError =
     Boolean(postgres) || (error instanceof Error && error.message.startsWith('Failed query:'));

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
+import { GuestProfileFields } from '@/modules/guests/ui/guest-profile-fields';
 import { DatePicker } from '@/modules/shared-ui/date-picker';
 import { ValidatedLabel } from '@/modules/shared-ui/validated-label';
 
@@ -27,6 +28,7 @@ export function NewReservationForm({
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [personal, setPersonal] = useState<Record<string, string>>({ documentType: 'DNI' });
   const [confirmWithoutDeposit, setConfirmWithoutDeposit] = useState(true);
   const [reason, setReason] = useState('Reserva recibida telefónicamente; pago pendiente');
   const [busy, setBusy] = useState(false);
@@ -69,7 +71,7 @@ export function NewReservationForm({
           checkout,
           adults,
           childAges: [],
-          contact: { firstName, lastName, phone, email: email || undefined },
+          contact: { firstName, lastName, phone, email: email || undefined, ...personal },
           confirmWithoutDeposit,
           reason,
         }),
@@ -161,6 +163,10 @@ export function NewReservationForm({
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
       </div>
+      <GuestProfileFields
+        value={personal}
+        onChange={(field, value) => setPersonal((current) => ({ ...current, [field]: value }))}
+      />
       <label className="flex items-center gap-3 text-sm font-semibold">
         <input
           type="checkbox"

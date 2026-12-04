@@ -25,6 +25,7 @@ export function createResendMailPort(): MailPort {
           subject: message.subject,
           html: message.html,
           text: message.text,
+          replyTo: process.env.RESEND_REPLY_TO_EMAIL || undefined,
         },
         message.idempotencyKey ? { idempotencyKey: message.idempotencyKey } : undefined,
       );

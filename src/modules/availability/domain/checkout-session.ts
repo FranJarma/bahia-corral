@@ -1,3 +1,5 @@
+import type { GuestContact } from '@/modules/guests/domain/guest-contact';
+
 import type { HoldStatus } from './holds';
 export type CheckoutSession = {
   holdId: string;
@@ -16,5 +18,7 @@ export type CheckoutSession = {
   childAges: number[];
   reservationId: string | null;
   reference: string | null;
-  contact: { firstName: string; lastName: string; email: string; phone: string } | null;
+  policyVersionId?: string | null;
+  policyAccepted?: boolean;
+  contact: (GuestContact & { email: string }) | null;
 };
