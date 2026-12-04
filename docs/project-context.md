@@ -137,3 +137,15 @@ La ejecución local está bloqueada: la preparación del sandbox de Windows rech
 Siguiente entrega prevista: tarea 5 (archivos públicos/privados), tarea 6 (galerías/alojamientos), seguida de promociones, catálogo y agendas. Mantener el alcance completo de 24 tareas y las preguntas del cliente como referencia.
 
 Permisos de Preview comprobados como bahia_runtime: cero unidades sin tenant y seis con tenant; sin lectura del historial de migraciones ni alteración de auditoría. El PR sigue como borrador para revisión; main y producción no se modificaron. La copia local reconstruida quedó sin sincronizar tras el fallo del sandbox; usar la rama remota como fuente autoritativa.
+
+## Corrección posterior del acceso a Preview
+
+El usuario informó que fallaba al enviar sus credenciales en el despliegue 8373563b. Se confirmaron dos causas: el origen de la URL temporal no estaba permitido por Better Auth y la conexión de base de datos de esta rama tenía duplicado el sufijo de pooling.
+
+Se permiten únicamente los dominios exactos que Vercel inyecta para el despliegue y la rama, solo en Preview, manteniendo CSRF y restricciones en producción. Se restituyó exactamente la conexión de Neon en la variable de esta rama. No se modificaron contraseñas, main ni configuración productiva.
+
+Código verificado: c0fdc9406bb3f8d606d0e90f068b68d1a303ae29. Seis regresiones del handler real de autenticación con adaptador de memoria, 55 pruebas unitarias/arquitectura, lint, formato, tipos y build aprobados mediante despliegues puntuales de Preview. Las unitarias se ejecutan con NODE_ENV=test; el build conserva producción. Las pruebas PostgreSQL y de navegador del cierre anterior no se repitieron. Nuevos commits no registraron runs en Actions, por lo que no se les atribuye un resultado de CI inexistente.
+
+Despliegue verificado: dpl_8ha8Q7eJbV7rPcWtvxG9yTc6z3Ha, READY. La lectura protegida del alias estable respondió 200 en /admin/login y en el catálogo de alojamiento; se comprobó acceso a la base. Revisión con la cuenta habitual del usuario pendiente, sin pedir su contraseña. Usar https://bahia-corral-git-feat-foundations-rese-401bd1-franjarmaprojects.vercel.app/admin/login; el enlace temporal anterior conserva la versión vieja.
+
+[Registro de la corrección](implementation/preview-login-origin-fix.md). PR #4 sigue abierto como borrador. Las tareas 5–24 y las dependencias de correo, políticas y Banco Macro conservan su estado pendiente. La terminal local vuelve a funcionar, pero su red no resuelve hosts externos y sus dependencias están incompletas; la rama remota sigue siendo autoritativa.
