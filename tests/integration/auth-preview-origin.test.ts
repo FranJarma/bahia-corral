@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 
-import { hashPassword } from 'better-auth/crypto';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -23,13 +22,18 @@ const deployment = 'https://bahia-corral-login-review-franjarmaprojects.vercel.a
 const username = 'preview_operator';
 const password = 'Fictitious-test-only-password-2026';
 let hashedPassword: string;
+let requestCounter = 0;
 
 beforeAll(async () => {
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('TEST', 'false');
+  const { hashPassword } = await import('better-auth/crypto');
   hashedPassword = await hashPassword(password);
 });
 beforeEach(() => {
   vi.resetModules();
   vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('TEST', 'false');
   vi.stubEnv('BETTER_AUTH_SECRET', 'fictitious-test-secret-for-preview-origin-validation');
   vi.stubEnv('BETTER_AUTH_URL', canonical);
   vi.stubEnv('NEXT_PUBLIC_SITE_URL', canonical);
@@ -74,6 +78,7 @@ async function signIn(origin: string, sentPassword = password, requestOrigin = d
         'Content-Type': 'application/json',
         Cookie: 'preview-browser-marker=test-only',
         'Sec-Fetch-Site': 'same-origin',
+        'x-forwarded-for': '203.0.113.' + String(++requestCounter),
       },
       body: JSON.stringify({ username, password: sentPassword }),
     }),
