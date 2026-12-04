@@ -69,7 +69,12 @@ async function signIn(origin: string, sentPassword = password, requestOrigin = d
   return getAuth().handler(
     new Request(requestOrigin + '/api/auth/sign-in/username', {
       method: 'POST',
-      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        Cookie: 'preview-browser-marker=test-only',
+        'Sec-Fetch-Site': 'same-origin',
+      },
       body: JSON.stringify({ username, password: sentPassword }),
     }),
   );
